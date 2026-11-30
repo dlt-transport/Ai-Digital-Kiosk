@@ -2,10 +2,9 @@
  * 🚀 สมองกลน้องนำทาง - Ultimate Hybrid Version (Fixed & Secured + Advanced Vision)
  * + [NEW] Hybrid Voice System (WAV + TTS) เต็มรูปแบบ (ทักทายคนใหม่ + ทักทายคนเดิม)
  * + [FIX] แก้ไขปัญหาเสียงทับซ้อนตอนเปิดหน้าคิว และป้องกันการทักทายซ้ำหลังปิดหน้าคิว
- * + [v2.5] รองรับโหมด LINE LIFF เต็มรูปแบบ (ปิด Splash/กล้อง/คัดกรองใบขับขี่/Idle Reset + แคช DB + กันบั๊ก WebView)
+ * + [v2.6] LIFF Branded Splash, Auto-Collapse FAQ & ResponsiveVoice Fallback in LINE WebView
  */
 
-// 🟢 ตัวช่วยตรวจจับโหมด LIFF และตัดเสียงแบบปลอดภัยใน WebView
 function isLiffMode() {
     if (typeof window.IS_LIFF_MODE === 'boolean') return window.IS_LIFF_MODE;
     const params = new URLSearchParams(window.location.search);
@@ -37,6 +36,28 @@ function saveDatabaseToCache(db) {
     try {
         if (db) localStorage.setItem(DB_CACHE_KEY, JSON.stringify(db));
     } catch (e) {}
+}
+
+// 🟢 ฟังก์ชันพับ/กางรายการคำถามที่พบบ่อยในโหมด LIFF
+function toggleFAQList(forceOpen) {
+    const container = document.getElementById('faq-container');
+    const titleEl = document.getElementById('faq-title-text');
+    if (!container) return;
+
+    const shouldOpen = (typeof forceOpen === 'boolean')
+        ? forceOpen
+        : container.classList.contains('collapsed');
+
+    container.classList.toggle('collapsed', !shouldOpen);
+
+    if (titleEl && isLiffMode()) {
+        const isTh = window.currentLang === 'th';
+        const label = shouldOpen
+            ? (isTh ? '<i class="fas fa-star"></i> คำถามที่พบบ่อย (แตะเลือกได้เลย):' : '<i class="fas fa-star"></i> Frequently Asked Questions:')
+            : (isTh ? '<i class="fas fa-star"></i> ดูคำถามที่พบบ่อยอื่น ๆ (แตะเพื่อเปิด)' : '<i class="fas fa-star"></i> Show more FAQs (Tap to open)');
+        const iconClass = shouldOpen ? 'fa-chevron-up' : 'fa-chevron-down';
+        titleEl.innerHTML = `<span>${label}</span><i id="faq-toggle-icon" class="fas ${iconClass}"></i>`;
+    }
 }
 
 // 🎵 1. รวมไฟล์เสียงทักทายคนใหม่
@@ -80,7 +101,6 @@ window.currentAudio = null;
 window.audioEndTimer = null;
 window.queueAudioDelayTimer = null;
 
-// ตัวแปรส่วนใบหน้า
 window.detectedGender = 'male';
 window.detectedGenderProbability = 0; 
 window.detectedAge = null;
@@ -215,11 +235,9 @@ function initSpeechRecognition() {
             return;
         }
         if (window.isManualAborted || window.isBusy || window.isAudioPlaying || window.isQueueOpen) {
-            console.log("🔇 [STT Mic] Stopped. WakeWord won't start — system busy.");
             return;
         }
         if (typeof startWakeWord === "function" && !isAtHome) {
-            console.log("👂 [STT Mic] Ended. Switching back to WakeWord standby.");
             startWakeWord();
         }
     };
@@ -231,7 +249,6 @@ function initSpeechRecognition() {
         if (e.error === 'no-speech' || e.error === 'aborted') return;
 
         if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture') {
-            console.warn("ไม่พบไมโครโฟน หรือถูกปฏิเสธสิทธิ์:", e.error);
             const statusText = document.getElementById('statusText');
             if (statusText) {
                 statusText.style.display = 'block';
@@ -272,17 +289,14 @@ function toggleListening() {
     if (wasListening) {
         updateLottie('idle');
         window.isManualAborted = true;
-        console.log("🛑 [Manual] User Stopped Mic (ปิดไมค์สำเร็จ)");
     } else {
         updateLottie('thinking');
         window.recognition.lang = window.currentLang === 'th' ? 'th-TH' : 'en-US';
 
-        // 🟢 ในโหมด LIFF/มือถือ ต้องสั่ง start() ทันทีในจังหวะนิ้วแตะ (User Gesture) เพื่อไม่ให้เบราว์เซอร์บล็อกไมค์
         if (isLiffMode()) {
             try {
                 window.isManualAborted = false;
                 window.recognition.start();
-                console.log("🎤 [LIFF] User Triggered Mic (เปิดไมค์ทันที)");
             } catch (e) {
                 console.warn("LIFF Mic Start Error:", e.message);
                 window.isListening = false;
@@ -296,9 +310,7 @@ function toggleListening() {
             try {
                 window.isManualAborted = false;
                 window.recognition.start();
-                console.log("🎤 [Manual] User Triggered Mic (เปิดไมค์สำเร็จ)");
             } catch (e) {
-                console.warn("Prevented Mic Overlap:", e.message);
                 window.isListening = false;
                 updateLottie('idle');
             }
@@ -337,13 +349,17 @@ function stopListening() {
 
 function completeLoading() {
     const splash = document.getElementById('splash-screen');
+    const progBar = document.getElementById('splash-progress-bar');
+    const statusTxt = document.getElementById('splash-status-text');
 
-    // 🟢 โหมด LIFF: ไม่รอแอนิเมชัน Splash และไม่เปิดกล้อง
+    // 🟢 โหมด LIFF: แสดงหน้าโหลดไล่เฉดสั้นๆ 0.5 วิ ให้ Lottie และข้อมูลพร้อม แล้วเฟดออกสวยๆ (ไม่เปิดกล้อง)
     if (isLiffMode()) {
-        if (splash) splash.style.display = 'none';
+        if (progBar) progBar.style.width = '100%';
+        if (statusTxt) statusTxt.innerText = 'พร้อมให้บริการแล้วครับ';
         window.isBusy = false;
         window.hasGreeted = false;
         window.allowWakeWord = false;
+
         if (isAtHome) {
             const homeMsg = (window.currentLang === 'th'
                 ? "สวัสดีครับ น้องนำทางพร้อมตอบคำถามแล้ว เลือกคำถามด้านล่าง พิมพ์ หรือแตะไมค์สอบถามได้เลยครับ"
@@ -351,14 +367,21 @@ function completeLoading() {
             displayResponse(homeMsg);
         }
         renderFAQButtons();
+        if (isAtHome) toggleFAQList(true);
         if (typeof applyFestivalThemeFromSheet === 'function') applyFestivalThemeFromSheet();
         initSpeechRecognition();
-        console.log("📱 [LIFF] Ready instantly (no splash, no camera).");
+
+        if (splash && splash.style.display !== 'none') {
+            setTimeout(() => {
+                splash.style.opacity = '0';
+                splash.style.transform = 'scale(1.04)';
+                splash.style.pointerEvents = 'none';
+                setTimeout(() => { splash.style.display = 'none'; }, 550);
+            }, 450);
+        }
         return;
     }
 
-    const progBar = document.getElementById('splash-progress-bar');
-    const statusTxt = document.getElementById('splash-status-text');
     if (progBar) progBar.style.width = '100%';
     if (statusTxt) statusTxt.innerText = 'ระบบพร้อมใช้งานแล้ว';
     setTimeout(() => {
@@ -398,7 +421,6 @@ function forceStopAllMic() {
         try { window.recognition.abort(); } catch(e) {}
     }
     updateMicUI(false);
-    console.log("🛑 [System] All Microphones Released.");
 }
 
 function playAudioLink(url, callback = null) {
@@ -406,7 +428,6 @@ function playAudioLink(url, callback = null) {
         if (callback) callback();
         return;
     }
-    // 🛑 เคลียร์เสียงเก่าก่อน แล้วค่อยล็อกสถานะ Busy (ป้องกันช่องว่างที่ทำให้ AI แทรก)
     stopAllSpeech();
     forceStopAllMic();
     if (window.micTimer) clearTimeout(window.micTimer);
@@ -454,7 +475,6 @@ function playAudioLink(url, callback = null) {
     };
     audio.play().catch(e => {
         if (window.currentAudio !== audio) return;
-        console.error("Audio Play Error:", e);
         window.isBusy = false;
         window.isAudioPlaying = false;
         window.isManualAborted = false;
@@ -464,14 +484,12 @@ function playAudioLink(url, callback = null) {
     });
 }
 
-// 🛑 อัปเกรด: แก้ไขเสียงซ้อนใน playAudioSequence
 function playAudioSequence(urls, callback = null) {
     if (!urls || urls.length === 0 || window.isMuted) {
         if (callback) callback();
         return;
     }
     
-    // 🛑 เคลียร์เสียงเก่าก่อน แล้วค่อยล็อกสถานะ Busy
     stopAllSpeech();
     forceStopAllMic();
     if (window.micTimer) clearTimeout(window.micTimer);
@@ -512,7 +530,7 @@ function playAudioSequence(urls, callback = null) {
         window.currentAudio = audio;
         
         audio.onplay = () => {
-            if (window.currentAudio !== audio) return; // 🛑 บล็อกเสียงตีกัน
+            if (window.currentAudio !== audio) return;
             window.isBusy = true;
             window.isAudioPlaying = true;
             window.isManualAborted = true;
@@ -520,21 +538,19 @@ function playAudioSequence(urls, callback = null) {
         };
         
         audio.onended = () => {
-            if (window.currentAudio !== audio) return; // 🛑 บล็อกเสียงตีกัน
+            if (window.currentAudio !== audio) return;
             currentIndex++;
             playNext(); 
         };
         
         audio.onerror = () => {
-            if (window.currentAudio !== audio) return; // 🛑 บล็อกเสียงตีกัน
-            console.warn("⚠️ Audio Sequence Error on:", urls[currentIndex]);
+            if (window.currentAudio !== audio) return;
             currentIndex++;
             playNext(); 
         };
         
         audio.play().catch(e => {
-            if (window.currentAudio !== audio) return; // 🛑 บล็อกเสียงตีกัน
-            console.error("Audio Sequence Autoplay Blocked:", e);
+            if (window.currentAudio !== audio) return;
             currentIndex++;
             playNext();
         });
@@ -587,7 +603,6 @@ function setupWakeWord() {
 
     wakeWordRecognition.onend = () => {
         if (window.isManualAborted || window.isBusy || window.isAudioPlaying || window.isQueueOpen) {
-            console.log("🔇 [WakeWord] Stay quiet. System is busy or manually aborted.");
             isWakeWordActive = false;
             return;
         }
@@ -635,10 +650,7 @@ function startWakeWord() {
             isWakeWordActive = true;
             try {
                 wakeWordRecognition.start();
-                console.log("👂 [WakeWord] Started Listening...");
-            } catch(e) {
-                console.error("WakeWord Start Error:", e);
-            }
+            } catch(e) {}
         }
     }, 200);
 }
@@ -659,7 +671,6 @@ function forceUnmute() {
 function resetToHome() {
     if (isLiffMode()) return;
     const now = Date.now();
-    // 🛑 ห้ามรีเซ็ตกลับหน้าโฮมเด็ดขาดถ้ากำลังเปิดหน้าคิว หรือกำลังเล่นเสียงอยู่
     if (window.isBusy || window.isAudioPlaying || window.isQueueOpen || personInFrameTime !== null || (now - lastSeenTime < IDLE_TIME_LIMIT)) {
         if (!isAtHome) restartIdleTimer();
         return;
@@ -703,7 +714,6 @@ function backToHomeKeepPerson() {
         window.allowWakeWord = true;
         startWakeWord();
     }
-    console.log("🏠 [System] Back to Home (Keeping Person Context)");
 }
 
 function restartIdleTimer() {
@@ -724,7 +734,6 @@ async function loadFaceModels() {
         await faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL);
         setupWakeWord();
         setInterval(detectPerson, DETECTION_INTERVAL);
-        console.log("✅ [FaceAPI] SsdMobilenetv1 + Landmarks + Age/Gender + Recognition loaded.");
     } catch (err) {
         console.error("❌ AI Model Load Failed", err);
     }
@@ -765,7 +774,6 @@ async function detectPerson() {
             const descriptor = face.descriptor;
             const alreadySeen = isAlreadySeen(descriptor);
 
-            // 🛑 หากเปิดหน้าคิวอยู่ ให้จำใบหน้าและอัปเดตเวลาไว้ แต่ห้ามสั่งพูดทักทายเด็ดขาด
             if (window.isQueueOpen) {
                 rememberFace(descriptor);
                 window.hasGreeted = true;
@@ -776,10 +784,8 @@ async function detectPerson() {
 
             if ((now - personInFrameTime) >= 1000 && isAtHome && !window.isBusy && !window.isAudioPlaying && !window.hasGreeted && !window.isQueueOpen) {
                 if (alreadySeen) {
-                    console.log("🔁 [Face-Memory] คนเดิมกลับมา ทักทายแบบคุ้นเคย");
                     greetWelcomeBack(); 
                 } else {
-                    console.log(`👤 [Detected] เพศ: ${window.detectedGender} (มั่นใจ: ${(window.detectedGenderProbability * 100).toFixed(1)}%), อายุ: ${window.detectedAge} ปี`);
                     rememberFace(descriptor);
                     greetUser();
                 }
@@ -788,15 +794,11 @@ async function detectPerson() {
         } else {
             if (window.isBusy || window.isAudioPlaying) {
                 if (personInFrameTime !== null && walkAwayTimer === null && !isAtHome) {
-                    console.log("⚠️ หน้าหายไปขณะกำลังพูด! เริ่มนับเวลาผ่อนผัน 20 วินาที เผื่อประชาชนก้มอ่าน...");
                     walkAwayTimer = setTimeout(() => {
                         if (window.isBusy || window.isAudioPlaying) {
-                            console.log("🚶 [Walk-Away] ไม่มีคนฟังเกิน 20 วินาทีจริง สั่งตัดจบและกลับหน้าโฮม");
                             const queueModal = document.getElementById('queueModal');
                             if (queueModal) queueModal.style.display = 'none';
-
                             window.isQueueOpen = false; 
-                            
                             stopAllSpeech();
                             forceStopAllMic();
                             personInFrameTime = null;
@@ -804,7 +806,6 @@ async function detectPerson() {
                             window.allowWakeWord = false;
                             walkAwayTimer = null;
                             isAtHome = true;
-                            
                             const fbContainer = document.getElementById('feedback-container');
                             if (fbContainer) fbContainer.innerHTML = '';
                             displayResponse(window.currentLang === 'th' ? "กดปุ่มไมค์เพื่อสอบถามข้อมูลได้เลยครับ" : "Please tap the microphone.");
@@ -815,15 +816,11 @@ async function detectPerson() {
                     }, WALK_AWAY_DELAY);
                 }
             } else {
-                // 🟢 ถ้าเปิดหน้าคิวอยู่ ให้ผ่อนผันเวลาเป็น 30 วินาที (เผื่อประชาชนยกมือถือสแกน QR Code บังหน้าตัวเอง)
                 const awayThreshold = window.isQueueOpen ? 30000 : 8000;
                 if (personInFrameTime !== null && (now - lastSeenTime > awayThreshold)) {
-                    console.log(`⏱️ ไม่มีคนอยู่หน้าตู้เกิน ${awayThreshold / 1000} วินาที -> รีเซ็ตกลับหน้าหลัก`);
                     const queueModal = document.getElementById('queueModal');
                     if (queueModal) queueModal.style.display = 'none';
-
                     window.isQueueOpen = false; 
-                    
                     personInFrameTime = null;
                     window.hasGreeted = false;
                     window.allowWakeWord = false;
@@ -836,7 +833,6 @@ async function detectPerson() {
     } catch (e) {}
 }
 
-// 🟢 ทักทายคนใหม่ (WAV 2 ไฟล์ต่อเนื่อง)
 function greetUser() {
     if (window.hasGreeted || window.isBusy || window.isQueueOpen) return;
     forceUnmute();
@@ -884,7 +880,6 @@ function greetUser() {
     });
 }
 
-// 🟢 ทักทายคนเดิมที่เดินกลับมา (WAV 2 ไฟล์ต่อเนื่อง)
 function greetWelcomeBack() {
     if (window.hasGreeted || window.isBusy || window.isQueueOpen) return;
     forceUnmute();
@@ -894,8 +889,6 @@ function greetWelcomeBack() {
 
     const gender = window.detectedGender || 'male';
     const confidence = window.detectedGenderProbability || 0;
-    
-    // เกณฑ์ความมั่นใจเกิน 95% ถึงจะเรียกเพศ
     const isConfident = confidence >= 0.95;
 
     if (window.currentLang !== 'th') {
@@ -909,7 +902,6 @@ function greetWelcomeBack() {
         return;
     }
 
-    // 1. เลือกสรรพนามตามเพศ
     let prefixText = "คุณครับ...";
     let prefixUrl = WELCOME_BACK_PREFIXES.neutral;
 
@@ -923,14 +915,10 @@ function greetWelcomeBack() {
         }
     }
 
-    // 2. สุ่มประโยคถามไถ่
     const randomPhrase = WELCOME_BACK_PHRASES[Math.floor(Math.random() * WELCOME_BACK_PHRASES.length)];
-
-    // 3. รวมข้อความแสดงบนจอ
     const fullText = `${prefixText} ${randomPhrase.text}`;
     displayResponse(fullText);
 
-    // 4. เล่นเสียงสรรพนาม ต่อด้วย เสียงถามไถ่ ทันที
     playAudioSequence([prefixUrl, randomPhrase.url], () => {
         window.isBusy = false;
         window.allowWakeWord = true;
@@ -952,7 +940,6 @@ function startLicenseCheck(type) {
     const msg = isThai ? `ใบขับขี่ ${type} เดิมของท่าน เป็นแบบไหนครับ?` : `What type is your current ${type} license?`;
     displayResponse(msg);
     
-    // 🟢 อัปเกรด: ใช้เสียง .wav แทน TTS
     if (isThai) {
         playAudioLink("https://dlt-transport.github.io/sound/ใบขับขี่เดิมของท่าน_เป็นแบบไหนครับ.wav", () => { 
             window.isBusy = false; 
@@ -974,7 +961,6 @@ function selectLicenseExpiry(type, period) {
         : `Has your ${type} license expired?`;
     displayResponse(msg);
     
-    // 🟢 อัปเกรด: ใช้เสียง .wav แทน TTS
     if (isThai) {
         playAudioLink("https://dlt-transport.github.io/sound/ใบขับขี่ของท่าน_หมดอายุหรือยังครับ.wav", () => { 
             window.isBusy = false; 
@@ -1031,7 +1017,6 @@ function showLicenseChecklist(type, period, expiry) {
         </div>`;
     displayResponse(resultHTML);
     
-    // 🟢 อัปเกรด: ใช้เสียง .wav แทน TTS
     if (isThai) {
         playAudioLink("https://dlt-transport.github.io/sound/กรุณาตรวจสอบเอกสารให้ครบถ้วน_เพื่อพิมพ์ใบนำทางครับ.wav");
     } else {
@@ -1055,7 +1040,6 @@ function updateInteractionTime() {
     if (typeof walkAwayTimer !== 'undefined' && walkAwayTimer !== null) {
         clearTimeout(walkAwayTimer);
         walkAwayTimer = null;
-        console.log("👆 [Touch] มีการสัมผัสหน้าจอ ยกเลิกการตัดจบ 20 วินาที");
     }
 
     if (!isLiffMode() && !isAtHome) restartIdleTimer();
@@ -1086,6 +1070,9 @@ function getResponse(userQuery) {
     lastAskedQuestion = userQuery;
     const fbContainer = document.getElementById('feedback-container');
     if (fbContainer) fbContainer.innerHTML = "";
+
+    // 🟢 ในโหมด LIFF พับเก็บรายการคำถามที่พบบ่อยทันทีเพื่อให้หน้าจอโล่ง อ่านคำตอบสะดวก
+    if (isLiffMode()) toggleFAQList(false);
     
     logQuestionToSheet(userQuery);
     stopAllSpeech(); 
@@ -1101,13 +1088,11 @@ function getResponse(userQuery) {
     const isLicense = query.includes("ใบขับขี่") || query.includes("license");
     const isRenew = query.includes("ต่อ") || query.includes("renew");
     
-    // 🟢 ในโหมด LIFF ข้ามระบบคัดกรองใบขับขี่ เพื่อดึงคำตอบจากฐานข้อมูล Google Sheets โดยตรง
     if (!isLiffMode() && isLicense && isRenew && !query.includes("ชั่วคราว") && !query.includes("5 ปี")) {
         forceStopAllMic();
         const askMsg = (window.currentLang === 'th') ? "ใบขับขี่ของท่านเป็นแบบชั่วคราว หรือแบบ 5 ปีครับ?" : "Is it Temporary or 5-year?";
         displayResponse(askMsg);
         
-        // 🟢 จุดที่ 1: เปลี่ยนมาใช้ไฟล์ .wav สำหรับคำถามประเภทใบขับขี่
         if (window.currentLang === 'th') {
             playAudioLink("https://dlt-transport.github.io/sound/ใบขับขี่ของท่านเป็นแบบชั่วคราวหรือแบบ5ปีครับ.wav", () => { 
                 window.isBusy = false; 
@@ -1164,28 +1149,30 @@ function getResponse(userQuery) {
 
         if (isGoodMatch && bestMatch.answer !== "") {
             displayResponse(bestMatch.answer);
-            // เลื่อนกล่องด้านบนกลับไปให้เห็นคำตอบชัดๆ บนมือถือ
             const scrollZone = document.querySelector('.scroll-zone');
             if (scrollZone && isLiffMode()) scrollZone.scrollTo({ top: 0, behavior: 'smooth' });
 
+            // แสดงปุ่มประเมินคำตอบทันทีใน LIFF และเริ่มพูดไปพร้อมกัน
+            if (isLiffMode()) renderFeedbackButtons();
+
             speak(bestMatch.answer, () => {
                 window.isBusy = false;
-                renderFeedbackButtons();
+                if (!isLiffMode()) renderFeedbackButtons();
             });
         } else {
             const noDataMsg = window.currentLang === 'th' ? "ขออภัยครับ น้องหาข้อมูลไม่พบ กรุณาติดต่อเจ้าหน้าที่นะครับ" : "No info found.";
             displayResponse(noDataMsg);
+            if (isLiffMode()) toggleFAQList(true);
             
-            // 🟢 จุดที่ 2: เปลี่ยนมาใช้ไฟล์ .wav กรณีหาข้อมูลไม่พบ
             if (window.currentLang === 'th') {
                 playAudioLink("https://dlt-transport.github.io/sound/ขออภัยครับ_น้องหาข้อมูลไม่พบ_กรุณาติดต่อเจ้าหน้าที่นะครับ.wav", () => {
                     window.isBusy = false;
-                    setTimeout(renderFAQButtons, 1000);
+                    if (!isLiffMode()) setTimeout(renderFAQButtons, 1000);
                 });
             } else {
                 speak(noDataMsg, () => {
                     window.isBusy = false;
-                    setTimeout(renderFAQButtons, 1000);
+                    if (!isLiffMode()) setTimeout(renderFAQButtons, 1000);
                 });
             }
         }
@@ -1208,7 +1195,7 @@ function processQuery(query) {
     getResponse(query); 
 }
 
-// --- ระบบเสียง TTS ---
+// --- ระบบเสียง TTS (รองรับทั้งเบราว์เซอร์ปกติ และ ResponsiveVoice ใน LINE WebView) ---
 
 function cleanTextForSpeech(text) {
     return text
@@ -1245,6 +1232,33 @@ function cleanTextForSpeech(text) {
         .trim();
 }
 
+function speakWithResponsiveVoice(cleanText, finishSpeak) {
+    if (typeof responsiveVoice === 'undefined' || typeof responsiveVoice.speak !== 'function') {
+        finishSpeak();
+        return false;
+    }
+    try {
+        responsiveVoice.cancel();
+        const rvVoice = window.currentLang === 'th' ? 'Thai Female' : 'UK English Male';
+        updateLottie('talking');
+        responsiveVoice.speak(cleanText, rvVoice, {
+            rate: 0.95,
+            pitch: 1.0,
+            volume: 1.0,
+            onstart: () => { updateLottie('talking'); },
+            onend: () => { finishSpeak(); },
+            onerror: () => { finishSpeak(); }
+        });
+        const estMs = Math.max(4000, Math.min(25000, cleanText.length * 140));
+        speechSafetyTimeout = setTimeout(() => { finishSpeak(); }, estMs);
+        return true;
+    } catch (e) {
+        console.warn("ResponsiveVoice error:", e);
+        finishSpeak();
+        return false;
+    }
+}
+
 function speak(text, callback = null, isGreeting = false, retryCount = 0) {
     if (!text || window.isMuted) {
         window.isBusy = false;
@@ -1256,12 +1270,27 @@ function speak(text, callback = null, isGreeting = false, retryCount = 0) {
     const isQueueMessage = text.includes("กรุณากดคิว") || text.includes("Please select");
     if (window.isQueueOpen && !isQueueMessage) return;
 
-    // 🟢 ป้องกัน Error ใน LINE WebView ที่ไม่มี Web Speech API (TTS)
-    if (typeof window.speechSynthesis === 'undefined' || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') {
-        console.warn("[TTS] speechSynthesis not supported in this WebView.");
+    let cleanText = cleanTextForSpeech(text);
+    let hasFinished = false;
+    const finishSpeak = () => {
+        if (hasFinished) return;
+        hasFinished = true;
+        if (speechSafetyTimeout) {
+            clearTimeout(speechSafetyTimeout);
+            speechSafetyTimeout = null;
+        }
         window.isBusy = false;
         updateLottie('idle');
         if (callback) callback();
+    };
+
+    const hasNativeTTS = (typeof window.speechSynthesis !== 'undefined' && window.speechSynthesis && typeof SpeechSynthesisUtterance !== 'undefined');
+
+    if (!hasNativeTTS) {
+        stopAllSpeech();
+        forceStopAllMic();
+        window.isBusy = true;
+        if (!speakWithResponsiveVoice(cleanText, finishSpeak)) finishSpeak();
         return;
     }
 
@@ -1272,26 +1301,24 @@ function speak(text, callback = null, isGreeting = false, retryCount = 0) {
         voices = [];
     }
 
-    if (voices.length === 0 && retryCount < 5) {
-        console.warn(`[TTS] Voices not loaded yet. Retrying (${retryCount + 1}/5)...`);
+    const maxRetries = isLiffMode() ? 2 : 5;
+    if (voices.length === 0 && retryCount < maxRetries) {
         setTimeout(() => speak(text, callback, isGreeting, retryCount + 1), 120);
         return;
     }
 
-    // 🟢 กรณี LINE WebView คืน voices ว่างครบ 5 รอบ ไม่ให้วนลูปค้างตลอดไป
+    // 🟢 กรณี LINE WebView ไม่มีเสียง Native TTS (voices ว่าง) -> สลับมาพูดด้วย ResponsiveVoice ทันที
     if (voices.length === 0 && isLiffMode()) {
-        console.warn("[TTS] No voices available in LIFF WebView. Showing text only.");
-        window.isBusy = false;
-        updateLottie('idle');
-        if (callback) callback();
+        stopAllSpeech();
+        forceStopAllMic();
+        window.isBusy = true;
+        if (!speakWithResponsiveVoice(cleanText, finishSpeak)) finishSpeak();
         return;
     }
 
     stopAllSpeech();
     forceStopAllMic();
     window.isBusy = true;
-
-    let cleanText = cleanTextForSpeech(text);
 
     const msg = new SpeechSynthesisUtterance(cleanText);
     const targetLang = window.currentLang === 'th' ? 'th-TH' : 'en-US';
@@ -1306,32 +1333,16 @@ function speak(text, callback = null, isGreeting = false, retryCount = 0) {
 
     if (selectedVoice) {
         msg.voice = selectedVoice;
-        console.log(`%c[TTS] 🎙️ Voice: ${selectedVoice.name}`, "color: #00b894; font-weight: bold;");
     }
 
     msg.rate   = 0.85; 
     msg.pitch  = 1.1;
     msg.volume = 1.0;
 
-    let hasFinished = false;
-    const finishSpeak = () => {
-        if (hasFinished) return;
-        hasFinished = true;
-        if (speechSafetyTimeout) {
-            clearTimeout(speechSafetyTimeout);
-            speechSafetyTimeout = null;
-        }
-        window.isBusy = false;
-        updateLottie('idle');
-        if (callback) callback();
-    };
-
     msg.onstart = () => { updateLottie('talking'); };
 
     msg.onend = () => {
         finishSpeak();
-        
-        // 🟢 ในโหมด LIFF ไม่ต้องเปิดไมค์หรือ WakeWord อัตโนมัติหลังพูดจบ
         if (isLiffMode()) return;
 
         if (window.audioEndTimer) clearTimeout(window.audioEndTimer);
@@ -1343,7 +1354,6 @@ function speak(text, callback = null, isGreeting = false, retryCount = 0) {
                 startWakeWord();
             } else {
                 if (!window.isListening && window.hasGreeted && !isAtHome) {
-                    console.log("🎤 [Auto] Safe Opening Mic...");
                     toggleListening();
                     if (window.micTimer) clearTimeout(window.micTimer);
                     window.micTimer = setTimeout(() => {
@@ -1359,13 +1369,15 @@ function speak(text, callback = null, isGreeting = false, retryCount = 0) {
     };
 
     msg.onerror = (e) => {
-        console.error("TTS Error occurred:", e);
-        finishSpeak();
+        if (isLiffMode()) {
+            speakWithResponsiveVoice(cleanText, finishSpeak);
+        } else {
+            finishSpeak();
+        }
     };
 
     try {
         window.speechSynthesis.speak(msg);
-        // 🟢 ในโหมด LIFF กันเหนียวเผื่อ WebView ไม่ยิง onend (ให้ปุ่ม Feedback ยังโผล่ตามปกติ)
         if (isLiffMode()) {
             const estMs = Math.max(4000, Math.min(25000, cleanText.length * 140));
             speechSafetyTimeout = setTimeout(() => {
@@ -1373,8 +1385,11 @@ function speak(text, callback = null, isGreeting = false, retryCount = 0) {
             }, estMs);
         }
     } catch (e) {
-        console.error("TTS Speak Exception:", e);
-        finishSpeak();
+        if (isLiffMode()) {
+            speakWithResponsiveVoice(cleanText, finishSpeak);
+        } else {
+            finishSpeak();
+        }
     }
 }
 
@@ -1399,14 +1414,13 @@ function stopAllSpeech() {
             window.currentAudio.pause();
             window.currentAudio.currentTime = 0;
             window.currentAudio.src = "";
-        } catch (e) { console.warn("Audio stop error:", e); }
+        } catch (e) {}
         window.currentAudio = null;
     }
     window.isBusy = false;
     window.isAudioPlaying = false;
     window.isManualAborted = false;
     updateLottie('idle');
-    console.log("🤫 [System] All speech and audio stopped.");
 }
 
 // --- Render UI ---
@@ -1499,19 +1513,19 @@ function displayResponse(text) {
 // --- โหลด Database ---
 
 async function initDatabase() {
-    // 🟢 โหมด LIFF: เปิดหน้าเว็บทันทีด้วยแคช localStorage แล้วค่อยซิงก์ข้อมูลล่าสุดเบื้องหลัง
+    const progBar = document.getElementById('splash-progress-bar');
+    const statusTxt = document.getElementById('splash-status-text');
+
     if (isLiffMode()) {
-        const splash = document.getElementById('splash-screen');
-        if (splash) splash.style.display = 'none';
-
         initSpeechRecognition();
-
         const cachedDb = loadDatabaseFromCache();
+
         if (cachedDb) {
             window.localDatabase = cachedDb;
             completeLoading();
-        } else if (isAtHome) {
-            displayResponse(window.currentLang === 'th' ? "กำลังโหลดข้อมูลสักครู่ครับ..." : "Loading information...");
+        } else {
+            if (progBar) progBar.style.width = '55%';
+            if (statusTxt) statusTxt.innerText = 'กำลังโหลดข้อมูลบริการ...';
         }
 
         try {
@@ -1533,10 +1547,10 @@ async function initDatabase() {
         } catch (e) {
             if (!cachedDb) {
                 dbRetryCount++;
-                console.error(`❌ [LIFF Database] Retry ${dbRetryCount}/${DB_MAX_RETRIES}...`);
                 if (dbRetryCount < DB_MAX_RETRIES) {
-                    setTimeout(initDatabase, 2500);
+                    setTimeout(initDatabase, 2000);
                 } else {
+                    completeLoading();
                     displayResponse(window.currentLang === 'th'
                         ? "⚠️ โหลดข้อมูลไม่สำเร็จ กรุณาปิดแล้วเปิดใหม่อีกครั้งครับ"
                         : "⚠️ Failed to load data. Please reopen.");
@@ -1546,12 +1560,9 @@ async function initDatabase() {
         return;
     }
 
-    const progBar = document.getElementById('splash-progress-bar');
-    const statusTxt = document.getElementById('splash-status-text');
     let currentWidth = 0;
 
     if (dbRetryCount >= DB_MAX_RETRIES) {
-        console.error(`❌ [Database] โหลดล้มเหลวหลังจากลอง ${DB_MAX_RETRIES} ครั้ง`);
         if (statusTxt) statusTxt.innerText = '⚠️ โหลดข้อมูลไม่สำเร็จ กรุณารีเฟรชหน้าเว็บ';
         if (progBar) { progBar.style.width = '100%'; progBar.style.background = '#e74c3c'; }
         return;
@@ -1581,7 +1592,6 @@ async function initDatabase() {
         }
     } catch (e) {
         clearInterval(progressInterval);
-        console.error(`❌ [Database] Retry ${dbRetryCount}/${DB_MAX_RETRIES}...`);
         if (statusTxt) statusTxt.innerText = `⚠️ กำลังลองใหม่... (${dbRetryCount}/${DB_MAX_RETRIES})`;
         setTimeout(initDatabase, 3000);
     }
@@ -1611,8 +1621,6 @@ if (typeof speechSynthesis !== 'undefined' && speechSynthesis.onvoiceschanged !=
     speechSynthesis.onvoiceschanged = () => {
         const voices = speechSynthesis.getVoices();
         console.log(`%c[System] 🎤 TTS Voices Loaded: ${voices.length} voices available.`, "color: #fdcb6e; font-weight: bold;");
-        const thVoice = voices.find(v => v.lang === 'th-TH');
-        if (thVoice) console.log(`%c[System] ✅ Thai Voice Ready: ${thVoice.name}`, "color: #00b894;");
     };
 }
 
@@ -1639,46 +1647,36 @@ async function submitFeedback(result) {
     }
 }
 
-// ==========================================
-// 🎟️ ฟังก์ชันควบคุม Popup ระบบคิวงานตรวจสภาพรถ (ฉบับป้องกันเสียงตีกันและป้องกันทักซ้ำ)
-// ==========================================
 function openQueueModal() {
     const modal = document.getElementById('queueModal');
     if (modal) {
-        // 🛑 บอก AI ว่ามีคนใช้งานอยู่หน้าตู้แล้ว ห้ามทักทายซ้ำเด็ดขาด
         isAtHome = false;
         window.hasGreeted = true;
         if (personInFrameTime === null) personInFrameTime = Date.now();
-        
-        // 🔒 ล็อกสถานะระบบ
         window.isQueueOpen = true;
 
-        // 🛑 เคลียร์เสียงพูด ไฟล์เสียงค้าง และไมค์ทั้งหมดทันที
         if (window.queueAudioDelayTimer) clearTimeout(window.queueAudioDelayTimer);
         stopAllSpeech();
         if (typeof forceStopAllMic === 'function') forceStopAllMic();
 
-        // ปิดเสียง MP3 VIP (ถ้ามี)
         const vipAudio = document.getElementById('vipGreetingSound');
         if (vipAudio) {
             vipAudio.pause();
             vipAudio.currentTime = 0;
         }
 
-        // ล็อก Busy อีกครั้งหลัง stopAllSpeech()
         window.isBusy = true;
 
         modal.style.display = 'flex';
         updateInteractionTime();
         
-        const msg = window.currentLang === 'th' ? "กรุณากดคิวเลือกประเภทงานบริการ หรือสแกนคิวอาร์โค้ดเพื่อรับแจ้งคิวออนไลน์ได้เลยครับ" : "Please select a service to get your queue ticket.";
+        const msg = window.currentLang === 'th' ? "กรุณากดคิวเลือกประเภทงานบริการ หรือสแกนคิวอาโค้ดเพื่อรับแจ้งคิวออนไลน์ได้เลยครับ" : "Please select a service to get your queue ticket.";
         
-        // 🟢 หน่วงเวลา 120ms ให้ระบบเคลียร์เสียงเก่าให้ตายสนิทก่อน แล้วค่อยเล่นเสียงคิว
         window.queueAudioDelayTimer = setTimeout(() => {
             if (!window.isQueueOpen) return;
             if (window.currentLang === 'th') {
                 playAudioLink("https://dlt-transport.github.io/sound/กรุณากดคิวเลือกประเภทงานบริการ_หรือสแกนคิวอาร์โค้ดเพื่อรับแจ้งคิวออนไลน์ได้เลยครับ.wav", () => {
-                    window.isBusy = false; // ปลดล็อกเมื่อพูดจบ
+                    window.isBusy = false;
                 });
             } else {
                 if (typeof speak === 'function') {
@@ -1695,18 +1693,13 @@ function closeQueueModal() {
     const modal = document.getElementById('queueModal');
     if (modal) {
         modal.style.display = 'none';
-        
-        // 🛑 หยุดเสียงคำแนะนำคิวที่อาจยังพูดไม่จบในทันที
         if (window.queueAudioDelayTimer) clearTimeout(window.queueAudioDelayTimer);
         stopAllSpeech();
 
-        // 🔓 ปลดล็อกสถานะหน้าต่างคิว แต่คงสถานะว่าทักทายคนหน้าตู้ไปแล้ว (ป้องกันทักซ้ำ!)
         window.isQueueOpen = false;
         isAtHome = false;
         window.hasGreeted = true;
         if (personInFrameTime === null) personInFrameTime = Date.now();
-        
-        // ⚠️ ล็อก Busy ไว้ก่อนเพื่อเล่นเสียงถามไถ่หลังปิดหน้าคิว
         window.isBusy = true; 
 
         updateInteractionTime();
@@ -1714,7 +1707,6 @@ function closeQueueModal() {
         const msg = window.currentLang === 'th' ? "มีอะไรให้น้องนำทางช่วยเหลือเพิ่มเติมไหมครับ" : "Is there anything else I can help you with?";
         displayResponse(msg);
         
-        // 🟢 เล่นไฟล์เสียงแทน TTS เมื่อปิดหน้าคิว (อัปเกรดใช้ .wav)
         window.queueAudioDelayTimer = setTimeout(() => {
             if (window.isQueueOpen) return;
             if (window.currentLang === 'th') {
