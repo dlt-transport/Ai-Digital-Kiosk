@@ -429,14 +429,13 @@
     }
 
     /* ========================================================= */
-    /* 📱 โหมด LINE LIFF (หน้าโหลดไล่เฉดสวยงาม + พับเก็บ FAQ อัตโนมัติ) */
+    /* 📱 โหมด LINE LIFF (หน้าโหลดไล่เฉดสวยงาม + แสดงปุ่ม FAQ ชัดเจน) */
     /* ========================================================= */
     html.liff-mode .kiosk-only,
     html.liff-mode #setup-modal {
       display: none !important;
     }
 
-    /* หน้า Splash แบบโมเดิร์นเฉพาะมือถือ (แสดงสั้นๆ 0.6 วิ ระหว่างรอ Lottie/ฟอนต์) */
     html.liff-mode #splash-screen {
       background: linear-gradient(155deg, #3b26a6 0%, #6c5ce7 55%, #8c7ae6 100%);
       padding: 24px;
@@ -498,36 +497,11 @@
       line-height: 1.55;
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.05);
     }
-
-    /* แถบหัวข้อคำถามที่พบบ่อย (กดพับ/กางได้ใน LIFF) */
     html.liff-mode .faq-title {
-      margin-top: 4px;
+      margin-top: 2px;
       margin-bottom: 8px;
-      padding: 10px 14px;
-      background: #ffffff;
-      border: 1.5px solid #e4e1ff;
-      border-radius: 14px;
-      font-size: 15px;
-      color: #4834d4;
-      cursor: pointer;
-      justify-content: space-between;
-      box-sizing: border-box;
-      box-shadow: 0 2px 8px rgba(108, 92, 231, 0.06);
-      user-select: none;
-    }
-    html.liff-mode .faq-title:active {
-      background: #f4f2ff;
-    }
-    #faq-toggle-icon {
-      display: none;
-    }
-    html.liff-mode #faq-toggle-icon {
-      display: inline-block;
-      font-size: 13px;
-      transition: transform 0.25s ease;
-    }
-    html.liff-mode #faq-container.collapsed {
-      display: none !important;
+      font-size: 16px;
+      color: #2d3436;
     }
     html.liff-mode .faq-grid {
       grid-template-columns: repeat(2, 1fr);
@@ -537,7 +511,7 @@
       font-size: 14px;
       min-height: 50px;
       padding: 8px 10px;
-      border-color: #e2e8f0;
+      border-color: #d8d4ff;
     }
   </style>
 </head>
@@ -634,10 +608,7 @@
         </button>
       </div>
       
-      <div class="faq-title" id="faq-title-text" onclick="if(window.IS_LIFF_MODE && typeof toggleFAQList === 'function') toggleFAQList();">
-        <span><i class="fas fa-star"></i> คำถามที่พบบ่อย:</span>
-        <i id="faq-toggle-icon" class="fas fa-chevron-up"></i>
-      </div>
+      <div class="faq-title" id="faq-title-text"><i class="fas fa-star"></i> คำถามที่พบบ่อย:</div>
       <div id="faq-container" class="faq-grid"></div>
     </div>
 
@@ -781,7 +752,7 @@
   </div>
 
   <script src="https://code.responsivevoice.org/responsivevoice.js"></script>
-  <script src="script.js?v=2.6"></script>
+  <script src="script.js?v=2.7"></script>
 
   <script>
     function safeCancelSpeech() {
@@ -823,12 +794,14 @@
       document.getElementById('userInput').placeholder = isTh ? "พิมพ์คำถามที่นี่..." : "Type your question here...";
       document.getElementById('statusText').innerText = isTh ? "แตะไมค์เพื่อเริ่มพูด" : "Tap mic to speak";
       document.getElementById('response-text').innerText = isTh ? "เปลี่ยนเป็นภาษาไทยแล้วครับ" : "Switched to English.";
+      const faqTitle = document.getElementById('faq-title-text');
+      if (faqTitle) faqTitle.innerHTML = isTh ? '<i class="fas fa-star"></i> คำถามที่พบบ่อย:' : '<i class="fas fa-star"></i> Frequently Asked Questions:';
       if (window.recognition) window.recognition.lang = isTh ? 'th-TH' : 'en-US';
       if (typeof renderFAQButtons === "function") renderFAQButtons();
-      if (window.IS_LIFF_MODE && typeof toggleFAQList === "function") toggleFAQList(true);
     }
 
     function handleManualInput() {
+      if (typeof unlockMobileAudio === 'function') unlockMobileAudio();
       const input = document.getElementById('userInput');
       if (input.value.trim()) { processQuery(input.value.trim()); input.value = ''; }
     }
@@ -863,7 +836,6 @@
                     ctx.putImageData(imageData, 0, 0);
                     resolve(canvas.toDataURL('image/jpeg', 0.9));
                 } catch (canvasErr) {
-                    console.warn('[Canvas] ถูกบล็อกหรือ CORS Error — ใช้ภาพต้นฉบับแทน');
                     resolve(base64Data.startsWith('data:image') ? base64Data : `data:image/jpeg;base64,${base64Data}`);
                 }
             };
@@ -883,7 +855,6 @@
         if (imgEl) imgEl.src = '';
         window.currentKioskCardData = null;
         notifyFormCardRemoved();
-        console.log('🧹 [DOM] ล้างข้อมูลบัตรออกจากหน่วยความจำแล้ว');
     }
 
     let wsClient = null;
@@ -963,7 +934,6 @@
         wsClient = new WebSocket('ws://localhost:8080');
 
         wsClient.onopen = () => {
-            console.log('✅ เชื่อมต่อระบบหลังบ้านสำเร็จ');
             wsConnected = true;
             if (wsReconnectTimer) {
                 clearInterval(wsReconnectTimer);
@@ -977,7 +947,6 @@
 
         wsClient.onerror = function() {
             wsConnected = false;
-            console.error('❌ เชื่อมต่อ backend ไม่ได้');
             if (typeof onFailCallback === 'function') onFailCallback();
         };
 
@@ -990,7 +959,6 @@
                     clearIdCardDOM();
                     setPrintBtnReady(false);
                     document.getElementById('response-text').innerText = "💳 ระบบพร้อมใช้งาน กรุณาเสียบบัตรประชาชนที่เครื่องอ่าน...";
-                    console.log('✅ [Backend] ลบข้อมูลบัตรแล้ว');
                     return;
                 }
 
@@ -1045,7 +1013,6 @@
 
         wsClient.onclose = () => {
             wsConnected = false;
-            console.log('🔴 [WebSocket] Disconnected.');
             if (wsReconnectEnabled && !wsReconnectTimer && !window.IS_LIFF_MODE) {
                 wsReconnectTimer = setInterval(() => {
                     if (!wsClient || wsClient.readyState === WebSocket.CLOSED) {
@@ -1177,14 +1144,12 @@
             setTimeout(() => {
                 const idEl = document.getElementById('val-id');
                 if (idEl && idEl.innerText !== '—') {
-                    console.warn('⚠️ [Fallback] Backend ไม่ยืนยันภายใน 5 วินาที — ล้าง DOM ฝั่ง client');
                     clearIdCardDOM();
                 }
             }, 5000);
 
             document.getElementById('response-text').innerText = "🎉 สั่งพิมพ์สำเนาบัตรประชาชนเรียบร้อยแล้ว";
         } catch (error) {
-            console.error("ผิดพลาด:", error);
             document.getElementById('response-text').innerText = "❌ เกิดข้อผิดพลาด";
             clearIdCardDOM();
         }
@@ -1548,7 +1513,6 @@
             closeFormServiceModal();
             document.getElementById('response-text').innerText = "🎉 สั่งพิมพ์เอกสารคำขอเรียบร้อยแล้วครับ";
         } catch (err) {
-            console.error('ส่งพิมพ์ผ่าน Backend ไม่สำเร็จ เปิดหน้าต่างพิมพ์ของเบราว์เซอร์แทน:', err);
             const frame = document.getElementById('kioskPdfPreviewFrame');
             if (frame && frame.contentWindow) {
                 try { frame.contentWindow.print(); } catch (e) {}
@@ -1960,7 +1924,6 @@
                 badgeEl.style.display = 'block';
             }
 
-            console.log(`🏮 [Festival] เปิดใช้งานธีมเทศกาล: ${name} (${animType})`);
             break;
         }
     }
