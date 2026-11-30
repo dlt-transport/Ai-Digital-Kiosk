@@ -4,6 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>AI Digital Kiosk</title>
+
+  <!-- 🟢 ตรวจจับโหมด LIFF ตั้งแต่ก่อนเรนเดอร์หน้าจอ (กันจอดำ Splash และปุ่มตู้แวบขึ้นมา) -->
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      window.IS_LIFF_MODE = (params.get('mode') === 'liff') || /Line\//i.test(navigator.userAgent);
+      if (window.IS_LIFF_MODE) {
+        document.documentElement.classList.add('liff-mode');
+      }
+    })();
+  </script>
   
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;500;800&family=Kanit:wght@300;500;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
@@ -440,11 +451,49 @@
       .festival-prop-right { left: calc(100% + 10px); right: auto; width: 76px; }
       .festival-prop-left  { right: calc(100% + 10px); left: auto; width: 68px; }
     }
+
+    /* ========================================================= */
+    /* 📱 โหมด LINE LIFF (ซ่อนปุ่มเฉพาะตู้ + ปิด Splash + จัดสัดส่วนจอมือถือ) */
+    /* ========================================================= */
+    html.liff-mode #splash-screen,
+    html.liff-mode .kiosk-only,
+    html.liff-mode #setup-modal {
+      display: none !important;
+    }
+    html.liff-mode .main-container {
+      max-width: 100%;
+      padding: 8px 12px 0;
+    }
+    html.liff-mode .avatar-container {
+      width: clamp(96px, 14dvh, 140px);
+      height: clamp(96px, 14dvh, 140px);
+    }
+    html.liff-mode .avatar-stage {
+      margin-bottom: 1dvh;
+    }
+    html.liff-mode .display-box {
+      font-size: clamp(15px, 3.8vw, 19px);
+      margin-bottom: 8px;
+    }
+    html.liff-mode .faq-title {
+      margin-top: 2px;
+      margin-bottom: 8px;
+      font-size: 16px;
+    }
+    html.liff-mode .faq-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    html.liff-mode .faq-btn {
+      font-size: 14px;
+      min-height: 52px;
+      padding: 8px 10px;
+    }
   </style>
 </head>
 <body>
 
-  <div id="setup-modal" class="setup-modal-overlay">
+  <div id="setup-modal" class="setup-modal-overlay kiosk-only">
     <div class="setup-modal-card">
         <h2><i class="fas fa-exclamation-triangle"></i> ไม่พบระบบเชื่อมต่อเครื่องอ่านบัตร</h2>
         <p style="color: #2d3436; margin-bottom: 20px;">คอมพิวเตอร์เครื่องนี้ยังไม่ได้เปิดใช้งาน หรือยังไม่ได้ติดตั้งตัวโปรแกรมสคริปต์หลังบ้านสำหรับดึงข้อมูลบัตรประชาชน</p>
@@ -496,14 +545,14 @@
       <div class="display-box" id="response-text">กำลังเริ่มต้นระบบ...</div>
       <div id="feedback-container" style="margin-top: -4px; margin-bottom: 6px; display: flex; gap: 12px; justify-content: center; min-height: 32px;"></div>
 
-      <div class="idcard-single-section">
+      <div class="idcard-single-section kiosk-only">
         <button class="btn-idcard-single" onclick="triggerIdCardPrint()">
           <div class="icon-box"><i class="fas fa-print"></i></div>
           <div class="text-box">ระบบบริการสะดวก<br><b>พิมพ์สำเนาบัตรประชาชน</b></div>
         </button>
       </div>
 
-      <div class="idcard-single-section" style="margin-bottom: 8px;">
+      <div class="idcard-single-section kiosk-only" style="margin-bottom: 8px;">
         <button class="btn-idcard-single" onclick="openQueueModal()" style="border-color: #00b894; box-shadow: 0 4px 12px rgba(0, 184, 148, 0.06);">
           <div class="icon-box" style="background: #00b894;"><i class="fas fa-ticket-alt"></i></div>
           <div class="text-box">ระบบบริการสะดวก<br><b style="color: #00b894;">รับบัตรคิวงานตรวจสภาพรถ</b></div>
@@ -511,15 +560,15 @@
       </div>
 
       <!-- 🟢 ปุ่มเปิดระบบช่วยกรอกแบบฟอร์มคำขออัตโนมัติ -->
-      <div class="idcard-single-section" style="margin-bottom: 12px;">
+      <div class="idcard-single-section kiosk-only" style="margin-bottom: 12px;">
         <button class="btn-idcard-single" onclick="openFormServiceModal()" style="border-color: #6c5ce7; box-shadow: 0 4px 12px rgba(108, 92, 231, 0.08);">
           <div class="icon-box" style="background: #6c5ce7;"><i class="fas fa-file-signature"></i></div>
           <div class="text-box">ระบบบริการสะดวก<br><b style="color: #6c5ce7;">กรอกแบบฟอร์มคำขออัตโนมัติ</b></div>
         </button>
       </div>
 
-      <div class="faq-title"><i class="fas fa-id-card"></i> ระบบคัดกรองเอกสารต่อใบขับขี่:</div>
-      <div class="quick-menu">
+      <div class="faq-title kiosk-only"><i class="fas fa-id-card"></i> ระบบคัดกรองเอกสารต่อใบขับขี่:</div>
+      <div class="quick-menu kiosk-only">
         <button class="quick-card card-car" onclick="startLicenseCheck('รถยนต์')">
           <div class="card-icon"><i class="fas fa-car"></i></div>
           <div class="card-text">ใบขับขี่<br><b>รถยนต์</b></div>
@@ -607,7 +656,7 @@
   </audio>
   <video id="video" width="640" height="480" autoplay muted playsinline style="display:none;"></video>
   
-  <!-- หน้าต่าง Popup สำหรับจองคิว -->
+  <!-- หน้าต่าง Popup สำหรับจองคิว (โหลดจริงเฉพาะโหมดตู้คีออสก์เพื่อไม่ให้หน่วงมือถือใน LIFF) -->
   <div id="queueModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100dvh; background-color: rgba(0,0,0,0.85); z-index: 99999; justify-content: center; align-items: center; backdrop-filter: blur(5px); box-sizing: border-box;">
       
       <div style="background-color: #f4f7f6; width: 98%; height: 96%; border-radius: 20px; position: relative; box-shadow: 0 10px 30px rgba(0,0,0,0.5); overflow: hidden;">
@@ -615,7 +664,7 @@
           <button onclick="closeQueueModal()" style="position: absolute; top: 15px; right: 15px; background: #ff7675; color: white; border: none; border-radius: 50%; width: 55px; height: 55px; font-size: 26px; cursor: pointer; z-index: 100000; box-shadow: 0 4px 10px rgba(255, 118, 117, 0.4); display: flex; justify-content: center; align-items: center;">✖</button>
           
           <div style="width: 100%; height: 100%; overflow: hidden; position: relative;">
-              <iframe id="queueIframe" src="https://script.google.com/macros/s/AKfycbwJfX_zFhONJBfGMM3oltLUVTGj_wr6BjEPlgGAJ9sE1bjVkseiil3gK2ta6HkD_jv7/exec?page=register" 
+              <iframe id="queueIframe" data-src="https://script.google.com/macros/s/AKfycbwJfX_zFhONJBfGMM3oltLUVTGj_wr6BjEPlgGAJ9sE1bjVkseiil3gK2ta6HkD_jv7/exec?page=register" 
                       style="width: 125%; height: 125%; border: none; display: block; transform: scale(0.8); transform-origin: top left;">
               </iframe>
           </div>
@@ -628,7 +677,7 @@
       <div style="background-color: #f8fafc; width: 98%; height: 96%; border-radius: 20px; position: relative; box-shadow: 0 10px 30px rgba(0,0,0,0.5); overflow: hidden;">
           <button onclick="closeFormServiceModal()" style="position: absolute; top: 15px; right: 15px; background: #ff7675; color: white; border: none; border-radius: 50%; width: 55px; height: 55px; font-size: 26px; cursor: pointer; z-index: 100000; box-shadow: 0 4px 10px rgba(255, 118, 117, 0.4); display: flex; justify-content: center; align-items: center;">✖</button>
           <div style="width: 100%; height: 100%; overflow: hidden; position: relative;">
-              <iframe id="formServiceIframe" src="https://script.google.com/macros/s/AKfycbzVp7J3B0Pm1hBi8h-fZHX4qMjgUrOac5JmombOwKZ9tJ_GXdmJ1ZvOcp7pN_dnJY90xw/exec?mode=kiosk" 
+              <iframe id="formServiceIframe" data-src="https://script.google.com/macros/s/AKfycbzVp7J3B0Pm1hBi8h-fZHX4qMjgUrOac5JmombOwKZ9tJ_GXdmJ1ZvOcp7pN_dnJY90xw/exec?mode=kiosk" 
                       style="width: 100%; height: 100%; border: none; display: block;">
               </iframe>
           </div>
@@ -682,9 +731,18 @@
   </div>
 
   <script src="https://code.responsivevoice.org/responsivevoice.js"></script>
-  <script src="script.js?v=2.4"></script>
+  <script src="script.js?v=2.5"></script>
 
   <script>
+    // 🟢 ฟังก์ชันตัดเสียงแบบปลอดภัย (กัน Error ใน LINE WebView ที่ไม่มี speechSynthesis)
+    function safeCancelSpeech() {
+      try {
+        if (window.speechSynthesis && typeof window.speechSynthesis.cancel === 'function') {
+          window.speechSynthesis.cancel();
+        }
+      } catch (e) {}
+    }
+
     // Service Worker
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => navigator.serviceWorker.register('service-worker.js').catch(err => console.log(err)));
@@ -696,7 +754,7 @@
       const muteIcon = document.getElementById('muteIcon');
       if (window.isMuted) {
         if (typeof stopAllSpeech === "function") stopAllSpeech();
-        else { window.speechSynthesis.cancel(); if (typeof responsiveVoice !== 'undefined') responsiveVoice.cancel(); }
+        else { safeCancelSpeech(); if (typeof responsiveVoice !== 'undefined') responsiveVoice.cancel(); }
         muteBtn.classList.add('muted'); muteIcon.className = 'fas fa-volume-mute';
       } else {
         muteBtn.classList.remove('muted'); muteIcon.className = 'fas fa-volume-up';
@@ -704,13 +762,21 @@
     }
 
     function changeLang(lang) {
-      window.speechSynthesis.cancel(); window.isBusy = false; window.currentLang = lang; window.isMuted = false;
+      if (typeof stopAllSpeech === "function") stopAllSpeech();
+      else safeCancelSpeech();
+      window.isBusy = false; window.currentLang = lang; window.isMuted = false;
+      const muteBtn = document.getElementById('muteBtn');
+      const muteIcon = document.getElementById('muteIcon');
+      if (muteBtn) muteBtn.classList.remove('muted');
+      if (muteIcon) muteIcon.className = 'fas fa-volume-up';
       document.getElementById('btn-th').classList.toggle('active', lang === 'th');
       document.getElementById('btn-en').classList.toggle('active', lang === 'en');
       const isTh = (lang === 'th');
       document.getElementById('userInput').placeholder = isTh ? "พิมพ์คำถามที่นี่..." : "Type your question here...";
       document.getElementById('statusText').innerText = isTh ? "แตะไมค์เพื่อเริ่มพูด" : "Tap mic to speak";
       document.getElementById('response-text').innerText = isTh ? "เปลี่ยนเป็นภาษาไทยแล้วครับ" : "Switched to English.";
+      const faqTitle = document.getElementById('faq-title-text');
+      if (faqTitle) faqTitle.innerHTML = isTh ? '<i class="fas fa-star"></i> คำถามที่พบบ่อย:' : '<i class="fas fa-star"></i> Frequently Asked Questions:';
       if (window.recognition) window.recognition.lang = isTh ? 'th-TH' : 'en-US';
       if (typeof renderFAQButtons === "function") renderFAQButtons();
     }
@@ -722,7 +788,7 @@
     function handleKeyPress(e) { if (e.key === 'Enter') handleManualInput(); }
 
     async function processQuery(query) {
-      window.speechSynthesis.cancel();
+      safeCancelSpeech();
       document.getElementById('response-text').innerText = (window.currentLang === 'th') ? "กำลังค้นหา..." : "Searching...";
       if (typeof getResponse === "function") await getResponse(query);
     }
@@ -837,6 +903,7 @@
     }
 
     function connectToKioskBackend(onFailCallback) {
+        if (window.IS_LIFF_MODE) return;
         if (wsClient && wsClient.readyState === WebSocket.OPEN) {
             wsClient.send(JSON.stringify({ action: 'trigger-read' }));
             return;
@@ -914,7 +981,7 @@
                             window.isFormRequestingCardNow = false;
                             sendCardDataToFormIframe();
                         }
-                    } // 🟢 เติมวงเล็บปีกกาปิดของ if (cleanData.length > 0) ตรงนี้ที่หายไปครับ
+                    }
 
                     if (response.photoBase64 && document.getElementById('id-card-render')) {
                         try {
@@ -939,7 +1006,7 @@
             wsConnected = false;
             console.log('🔴 [WebSocket] Disconnected.');
             // 🟢 สั่งให้ค้นหาไฟล์หลังบ้านซ้ำเบื้องหลังทุกๆ 2 วินาที จนกว่าจะเจอ
-            if (wsReconnectEnabled && !wsReconnectTimer) {
+            if (wsReconnectEnabled && !wsReconnectTimer && !window.IS_LIFF_MODE) {
                 wsReconnectTimer = setInterval(() => {
                     if (!wsClient || wsClient.readyState === WebSocket.CLOSED) {
                         connectToKioskBackend();
@@ -1096,6 +1163,10 @@
     function openQueueModal() {
         const modal = document.getElementById('queueModal');
         if (modal) {
+            const qFrame = document.getElementById('queueIframe');
+            if (qFrame && qFrame.dataset.src && !qFrame.getAttribute('src')) {
+                qFrame.src = qFrame.dataset.src;
+            }
             isAtHome = false;
             window.hasGreeted = true;
             if (typeof personInFrameTime !== 'undefined' && personInFrameTime === null) {
@@ -1106,7 +1177,7 @@
 
             if (window.queueAudioDelayTimer) clearTimeout(window.queueAudioDelayTimer);
             if (typeof stopAllSpeech === 'function') stopAllSpeech();
-            window.speechSynthesis.cancel();
+            safeCancelSpeech();
             if (typeof responsiveVoice !== 'undefined') responsiveVoice.cancel();
             if (typeof forceStopAllMic === 'function') forceStopAllMic();
 
@@ -1235,6 +1306,10 @@
     function openFormServiceModal() {
         const modal = document.getElementById('formServiceModal');
         if (modal) {
+            const fFrame = document.getElementById('formServiceIframe');
+            if (fFrame && fFrame.dataset.src && !fFrame.getAttribute('src')) {
+                fFrame.src = fFrame.dataset.src;
+            }
             isAtHome = false;
             window.hasGreeted = true;
             if (typeof personInFrameTime !== 'undefined' && personInFrameTime === null) {
@@ -1244,7 +1319,7 @@
 
             if (window.queueAudioDelayTimer) clearTimeout(window.queueAudioDelayTimer);
             if (typeof stopAllSpeech === 'function') stopAllSpeech();
-            window.speechSynthesis.cancel();
+            safeCancelSpeech();
             if (typeof responsiveVoice !== 'undefined') responsiveVoice.cancel();
             if (typeof forceStopAllMic === 'function') forceStopAllMic();
 
@@ -1459,7 +1534,7 @@
     }
 
     window.addEventListener('message', async (event) => {
-        if (!event.data) return;
+        if (window.IS_LIFF_MODE || !event.data) return;
 
         // 🟢 รีเซ็ตเวลานับถอยหลังทุกครั้งที่มีการแตะหน้าจอหรือพิมพ์ในฟอร์ม
         if (event.data.type === 'KIOSK_USER_ACTIVITY') {
@@ -1516,7 +1591,7 @@
 
     // 🛑 ดักจับจังหวะที่ผู้ใช้แตะใน <iframe> เพื่อหยุดเสียงคำแนะนำทันที (ไม่ดึง focus กลับเพื่อป้องกันแป้นพิมพ์เด้งหาย)
     window.addEventListener('blur', () => {
-        if (window.isQueueOpen) {
+        if (!window.IS_LIFF_MODE && window.isQueueOpen) {
             if (window.queueAudioDelayTimer) clearTimeout(window.queueAudioDelayTimer);
             if (typeof stopAllSpeech === 'function') stopAllSpeech();
             updateInteractionTime();
@@ -1527,114 +1602,129 @@
     });
 
     // ==========================================
-    // 🏠 ระบบตรวจสอบคนเดินออกจากตู้ (ครบ 30 วินาทีจริงเด้ง Popup ทันที + นับถอยหลัง 30 วินาทีก่อนล้างฟอร์ม)
+    // 🏠 ระบบตรวจสอบคนเดินออกจากตู้ (ทำงานเฉพาะโหมดตู้คีออสก์)
     // ==========================================
-    setInterval(() => {
-        const formModal = document.getElementById('formServiceModal');
-        const previewModal = document.getElementById('kioskPdfPreviewModal');
-        const isFormShowing = formModal && formModal.style.display === 'flex';
-        const isPreviewShowing = previewModal && previewModal.style.display === 'flex';
+    if (!window.IS_LIFF_MODE) {
+      setInterval(() => {
+          const formModal = document.getElementById('formServiceModal');
+          const previewModal = document.getElementById('kioskPdfPreviewModal');
+          const isFormShowing = formModal && formModal.style.display === 'flex';
+          const isPreviewShowing = previewModal && previewModal.style.display === 'flex';
 
-        if (!isFormShowing && !isPreviewShowing) {
-            popupCountdownSeconds = 0;
-            isWarningPopupOpen = false;
-            return;
+          if (!isFormShowing && !isPreviewShowing) {
+              popupCountdownSeconds = 0;
+              isWarningPopupOpen = false;
+              return;
+          }
+
+          // 🟢 ป้องกันไม่ให้ updateInteractionTime() ใน script.js บวกเวลาล่วงหน้าเกินเวลาปัจจุบัน
+          if (typeof lastSeenTime !== 'undefined' && lastSeenTime > Date.now()) {
+              lastSeenTime = Date.now();
+          }
+
+          // 🟢 ช่วง 30 วินาทีแรก: ถ้ากล้องยังเห็นหน้าคน หรือเพิ่งแตะจอไม่เกิน 30 วินาทีจริง
+          const isWithin30Sec = (personInFrameTime !== null && (Date.now() - lastSeenTime <= 30000));
+          
+          if (isWithin30Sec) {
+              popupCountdownSeconds = 0;
+              window.isQueueOpen = true;
+              if (isWarningPopupOpen) {
+                  isWarningPopupOpen = false;
+                  const warnBox = document.getElementById('kioskIdleWarnModal');
+                  if (warnBox) warnBox.style.display = 'none';
+              }
+              return;
+          }
+
+          // ล็อกไว้ไม่ให้ script.js ตัดกลับหน้าโฮมเองระหว่างที่กำลังนับถอยหลังบน Popup
+          window.isQueueOpen = true;
+
+          // ⏳ ทันทีที่ครบ 30 วินาทีแรก -> เด้ง Popup ถามทันที
+          if (!isWarningPopupOpen) {
+              isWarningPopupOpen = true;
+              popupCountdownSeconds = 0;
+              let warnBox = document.getElementById('kioskIdleWarnModal');
+              if (!warnBox) {
+                  warnBox = document.createElement('div');
+                  warnBox.id = 'kioskIdleWarnModal';
+                  warnBox.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100dvh;background:rgba(0,0,0,0.8);z-index:200000;display:flex;justify-content:center;align-items:center;font-family:Sarabun,sans-serif;';
+                  warnBox.innerHTML = `
+                      <div style="background:white;padding:30px;border-radius:24px;text-align:center;max-width:450px;width:90%;box-shadow:0 15px 40px rgba(0,0,0,0.5);">
+                          <div style="font-size:48px;margin-bottom:10px;">⏳</div>
+                          <h3 style="font-size:24px;font-weight:800;color:#2d3436;margin:0 0 10px 0;">ท่านยังใช้งานอยู่หรือไม่?</h3>
+                          <p style="font-size:18px;color:#636e72;margin-bottom:24px;">ระบบจะกลับสู่หน้าหลักใน <b id="kioskIdleCountdown" style="color:#e74c3c;font-size:22px;">30</b> วินาที</p>
+                          <button id="btnKeepFormAlive" style="width:100%;padding:16px;background:#00b894;color:white;border:none;border-radius:14px;font-size:20px;font-weight:bold;cursor:pointer;">
+                              👆 ยังใช้งานอยู่ (กรอกข้อมูลต่อ)
+                          </button>
+                      </div>`;
+                  document.body.appendChild(warnBox);
+                  document.getElementById('btnKeepFormAlive').onclick = () => {
+                      popupCountdownSeconds = 0;
+                      isWarningPopupOpen = false;
+                      warnBox.style.display = 'none';
+                      window.isQueueOpen = true;
+                      if (typeof personInFrameTime !== 'undefined') personInFrameTime = Date.now();
+                      if (typeof updateInteractionTime === 'function') updateInteractionTime();
+                      if (typeof lastSeenTime !== 'undefined' && lastSeenTime > Date.now()) {
+                          lastSeenTime = Date.now();
+                      }
+                  };
+              }
+              document.getElementById('kioskIdleCountdown').innerText = '30';
+              warnBox.style.display = 'flex';
+              return;
+          }
+
+          // 🟢 นับถอยหลังบน Popup 30 วินาที (จาก 30 ลงมาถึง 0)
+          popupCountdownSeconds++;
+          const remaining = 30 - popupCountdownSeconds;
+          const countEl = document.getElementById('kioskIdleCountdown');
+          if (countEl) countEl.innerText = Math.max(0, remaining);
+
+          // 🚶 เมื่อนับถอยหลังครบ 30 วินาทีแล้วยังไม่มีคนกดปุ่ม -> ล้างข้อมูลและกลับหน้าโฮมทันที
+          if (popupCountdownSeconds >= 30) {
+              popupCountdownSeconds = 0;
+              isWarningPopupOpen = false;
+              window.isQueueOpen = false;
+
+              const warnBox = document.getElementById('kioskIdleWarnModal');
+              if (warnBox) warnBox.style.display = 'none';
+
+              if (previewModal) previewModal.style.display = 'none';
+              if (typeof closeKioskPdfPreview === 'function') closeKioskPdfPreview();
+              if (formModal) formModal.style.display = 'none';
+
+              if (window.formIframeSource) {
+                  try { window.formIframeSource.postMessage({ type: 'KIOSK_RESET_FORM' }, '*'); } catch (e) {}
+              }
+              const iframe = document.getElementById('formServiceIframe');
+              if (iframe && iframe.contentWindow) {
+                  try { iframe.contentWindow.postMessage({ type: 'KIOSK_RESET_FORM' }, '*'); } catch (e) {}
+              }
+
+              if (wsClient && wsClient.readyState === WebSocket.OPEN) {
+                  wsClient.send(JSON.stringify({ action: 'delete-data' }));
+              }
+              if (typeof clearIdCardDOM === 'function') clearIdCardDOM();
+              if (typeof resetToHome === 'function') resetToHome();
+          }
+      }, 1000);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (!window.IS_LIFF_MODE) {
+        const qFrame = document.getElementById('queueIframe');
+        if (qFrame && qFrame.dataset.src && !qFrame.getAttribute('src')) qFrame.src = qFrame.dataset.src;
+        const fFrame = document.getElementById('formServiceIframe');
+        if (fFrame && fFrame.dataset.src && !fFrame.getAttribute('src')) fFrame.src = fFrame.dataset.src;
+        connectToKioskBackend();
+      } else {
+        const respEl = document.getElementById('response-text');
+        if (respEl && respEl.innerText === 'กำลังเริ่มต้นระบบ...') {
+          respEl.innerText = 'กำลังโหลดข้อมูลสักครู่ครับ...';
         }
-
-        // 🟢 ป้องกันไม่ให้ updateInteractionTime() ใน script.js บวกเวลาล่วงหน้าเกินเวลาปัจจุบัน
-        if (typeof lastSeenTime !== 'undefined' && lastSeenTime > Date.now()) {
-            lastSeenTime = Date.now();
-        }
-
-        // 🟢 ช่วง 30 วินาทีแรก: ถ้ากล้องยังเห็นหน้าคน หรือเพิ่งแตะจอไม่เกิน 30 วินาทีจริง
-        const isWithin30Sec = (personInFrameTime !== null && (Date.now() - lastSeenTime <= 30000));
-        
-        if (isWithin30Sec) {
-            popupCountdownSeconds = 0;
-            window.isQueueOpen = true;
-            if (isWarningPopupOpen) {
-                isWarningPopupOpen = false;
-                const warnBox = document.getElementById('kioskIdleWarnModal');
-                if (warnBox) warnBox.style.display = 'none';
-            }
-            return;
-        }
-
-        // ล็อกไว้ไม่ให้ script.js ตัดกลับหน้าโฮมเองระหว่างที่กำลังนับถอยหลังบน Popup
-        window.isQueueOpen = true;
-
-        // ⏳ ทันทีที่ครบ 30 วินาทีแรก -> เด้ง Popup ถามทันที
-        if (!isWarningPopupOpen) {
-            isWarningPopupOpen = true;
-            popupCountdownSeconds = 0;
-            let warnBox = document.getElementById('kioskIdleWarnModal');
-            if (!warnBox) {
-                warnBox = document.createElement('div');
-                warnBox.id = 'kioskIdleWarnModal';
-                warnBox.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100dvh;background:rgba(0,0,0,0.8);z-index:200000;display:flex;justify-content:center;align-items:center;font-family:Sarabun,sans-serif;';
-                warnBox.innerHTML = `
-                    <div style="background:white;padding:30px;border-radius:24px;text-align:center;max-width:450px;width:90%;box-shadow:0 15px 40px rgba(0,0,0,0.5);">
-                        <div style="font-size:48px;margin-bottom:10px;">⏳</div>
-                        <h3 style="font-size:24px;font-weight:800;color:#2d3436;margin:0 0 10px 0;">ท่านยังใช้งานอยู่หรือไม่?</h3>
-                        <p style="font-size:18px;color:#636e72;margin-bottom:24px;">ระบบจะกลับสู่หน้าหลักใน <b id="kioskIdleCountdown" style="color:#e74c3c;font-size:22px;">30</b> วินาที</p>
-                        <button id="btnKeepFormAlive" style="width:100%;padding:16px;background:#00b894;color:white;border:none;border-radius:14px;font-size:20px;font-weight:bold;cursor:pointer;">
-                            👆 ยังใช้งานอยู่ (กรอกข้อมูลต่อ)
-                        </button>
-                    </div>`;
-                document.body.appendChild(warnBox);
-                document.getElementById('btnKeepFormAlive').onclick = () => {
-                    popupCountdownSeconds = 0;
-                    isWarningPopupOpen = false;
-                    warnBox.style.display = 'none';
-                    window.isQueueOpen = true;
-                    if (typeof personInFrameTime !== 'undefined') personInFrameTime = Date.now();
-                    if (typeof updateInteractionTime === 'function') updateInteractionTime();
-                    if (typeof lastSeenTime !== 'undefined' && lastSeenTime > Date.now()) {
-                        lastSeenTime = Date.now();
-                    }
-                };
-            }
-            document.getElementById('kioskIdleCountdown').innerText = '30';
-            warnBox.style.display = 'flex';
-            return;
-        }
-
-        // 🟢 นับถอยหลังบน Popup 30 วินาที (จาก 30 ลงมาถึง 0)
-        popupCountdownSeconds++;
-        const remaining = 30 - popupCountdownSeconds;
-        const countEl = document.getElementById('kioskIdleCountdown');
-        if (countEl) countEl.innerText = Math.max(0, remaining);
-
-        // 🚶 เมื่อนับถอยหลังครบ 30 วินาทีแล้วยังไม่มีคนกดปุ่ม -> ล้างข้อมูลและกลับหน้าโฮมทันที
-        if (popupCountdownSeconds >= 30) {
-            popupCountdownSeconds = 0;
-            isWarningPopupOpen = false;
-            window.isQueueOpen = false;
-
-            const warnBox = document.getElementById('kioskIdleWarnModal');
-            if (warnBox) warnBox.style.display = 'none';
-
-            if (previewModal) previewModal.style.display = 'none';
-            if (typeof closeKioskPdfPreview === 'function') closeKioskPdfPreview();
-            if (formModal) formModal.style.display = 'none';
-
-            if (window.formIframeSource) {
-                try { window.formIframeSource.postMessage({ type: 'KIOSK_RESET_FORM' }, '*'); } catch (e) {}
-            }
-            const iframe = document.getElementById('formServiceIframe');
-            if (iframe && iframe.contentWindow) {
-                try { iframe.contentWindow.postMessage({ type: 'KIOSK_RESET_FORM' }, '*'); } catch (e) {}
-            }
-
-            if (wsClient && wsClient.readyState === WebSocket.OPEN) {
-                wsClient.send(JSON.stringify({ action: 'delete-data' }));
-            }
-            if (typeof clearIdCardDOM === 'function') clearIdCardDOM();
-            if (typeof resetToHome === 'function') resetToHome();
-        }
-    }, 1000);
-
-    window.addEventListener('DOMContentLoaded', () => connectToKioskBackend());
+      }
+    });
   </script>
 
   <!-- =================================================================== -->
@@ -1643,7 +1733,7 @@
   
   <input type="file" id="inspectorPhotoUpload" accept="image/*" multiple style="display: none;" onchange="processInspectorPhoto(event)">
   
-  <div onclick="handleSecretTap()" 
+  <div class="kiosk-only" onclick="handleSecretTap()" 
        style="position: absolute; bottom: 0; left: 0; width: 150px; height: 150px; z-index: 999999; cursor: default; opacity: 0;">
   </div>
 
@@ -1754,7 +1844,7 @@
                     // สั่งตัดเสียงและไมค์เดิมทั้งหมดทันที
                     if (typeof forceStopAllMic === 'function') forceStopAllMic();
                     if (typeof stopAllSpeech === 'function') stopAllSpeech();
-                    window.speechSynthesis.cancel(); 
+                    safeCancelSpeech(); 
 
                     // 🌟 สั่ง Lottie ขยับปากพูด
                     if (lottiePlayer) {
