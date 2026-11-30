@@ -151,7 +151,7 @@ function rememberFace(descriptor) {
 
 // --- ระบบไมโครโฟน STT ---
 
-function initSpeechRecognition() {
+        function initSpeechRecognition(forceNew = false) {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
         if (isLiffMode()) {
@@ -168,7 +168,7 @@ function initSpeechRecognition() {
         return;
     }
 
-    if (window.recognition) return;
+    if (window.recognition && !forceNew) return;
 
     window.recognition = new SpeechRecognition();
     window.recognition.lang = window.currentLang === 'th' ? 'th-TH' : 'en-US';
@@ -214,23 +214,26 @@ function initSpeechRecognition() {
                 updateMicUI(false);
                 try { window.recognition.stop(); } catch (err) {}
                 processQuery(query);
-            }, 900);
+            }, 1200);
         }
     };
 
     window.recognition.onend = () => {
         window.isListening = false;
+        const statusText = document.getElementById('statusText');
+        const keepErrorMsg = statusText && statusText.dataset.hasError === '1';
         updateMicUI(false);
+        if (keepErrorMsg && statusText) {
+            statusText.dataset.hasError = '0';
+        }
         if (isLiffMode()) {
             if (!window.isBusy && !window.isAudioPlaying) updateLottie('idle');
             return;
         }
         if (window.isManualAborted || window.isBusy || window.isAudioPlaying || window.isQueueOpen) {
-            console.log("🔇 [STT Mic] Stopped. WakeWord won't start — system busy.");
             return;
         }
         if (typeof startWakeWord === "function" && !isAtHome) {
-            console.log("👂 [STT Mic] Ended. Switching back to WakeWord standby.");
             startWakeWord();
         }
     };
@@ -239,45 +242,83 @@ function initSpeechRecognition() {
         window.isListening = false;
         updateMicUI(false);
         updateLottie('idle');
-        if (e.error === 'no-speech' || e.error === 'aborted') return;
 
-        if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture') {
-            console.warn("ไม่พบไมโครโฟน หรือถูกปฏิเสธสิทธิ์:", e.error);
-            const statusText = document.getElementById('statusText');
-            if (statusText) {
-                statusText.style.display = 'block';
-                statusText.innerText = window.currentLang === 'th'
-                    ? "อุปกรณ์นี้ไม่รองรับการสั่งงานด้วยเสียงหรือยังไม่อนุญาตไมค์ กรุณาพิมพ์หรือแตะคำถามที่พบบ่อย"
-                    : "Voice input unavailable. Please type or select a FAQ above.";
-            }
+        if (!isLiffMode()) {
+            if (e.error === 'no-speech' || e.error === 'aborted') return;
+            console.error("Mic Error:", e.error);
             return;
         }
-        console.error("Mic Error:", e.error);
+
+        // โหมด LIFF: แจ้งสาเหตุชัดๆ ใต้ปุ่มไมค์หากระบบตัดการทำงาน
+        const statusText = document.getElementById('statusText');
+        if (!statusText) return;
+        statusText.style.display = 'block';
+        statusText.dataset.hasError = '1';
+
+        if (e.error === 'no-speech') {
+            statusText.innerText = window.currentLang === 'th'
+                ? "ไม่ได้ยินเสียงพูด กรุณาแตะไมค์แล้วพูดทันทีครับ"
+                : "No speech detected. Tap mic and speak right away.";
+        } else if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture') {
+            statusText.innerText = window.currentLang === 'th'
+                ? "ไม่สามารถเข้าถึงไมโครโฟนได้ (ลองปิดแอปอัดเสียง/Bluetooth หรือพิมพ์คำถามแทน)"
+                : "Microphone unavailable. Please type your question.";
+        } else if (e.error !== 'aborted') {
+            statusText.innerText = `ไมค์ขัดข้อง (${e.error}) กรุณาพิมพ์คำถามแทนครับ`;
+        }
     };
 }
 
 function toggleListening() {
-    unlockMobileAudio();
+    // โหมด LINE LIFF: ห้ามสั่ง abort() หรือ unlockMobileAudio() ชนตอนเปิดไมค์ เพื่อไม่ให้ Android WebView ตัดเสียงเอง
+    if (isLiffMode()) {
+        if (window.micTimer) clearTimeout(window.micTimer);
 
-    if (!window.recognition) {
-        initSpeechRecognition();
-    }
-    if (!window.recognition) {
+        if (window.isListening) {
+            window.isManualAborted = true;
+            try { if (window.recognition) window.recognition.stop(); } catch (e) {}
+            window.isListening = false;
+            updateMicUI(false);
+            updateLottie('idle');
+            return;
+        }
+
+        // หยุดเฉพาะเสียงที่กำลังพูดอยู่ (ไม่ไปสั่ง abort() ตัวไมค์)
+        if (window.isBusy || window.isAudioPlaying || window.currentAudio || (typeof responsiveVoice !== 'undefined' && responsiveVoice.isPlaying && responsiveVoice.isPlaying())) {
+            stopAllSpeech();
+        }
+
+        // สร้าง instance ใหม่ที่สะอาดทุกครั้งในโหมด LIFF ป้องกันสถานะค้างจากรอบก่อน
+        initSpeechRecognition(true);
+        if (!window.recognition) return;
+
         const statusText = document.getElementById('statusText');
-        if (statusText) {
-            statusText.style.display = 'block';
-            statusText.innerText = window.currentLang === 'th'
-                ? "อุปกรณ์นี้ไม่รองรับการสั่งงานด้วยเสียง กรุณาพิมพ์หรือเลือกจากคำถามที่พบบ่อยด้านบน"
-                : "Voice input is not supported on this device.";
+        if (statusText) statusText.dataset.hasError = '0';
+
+        window.isBusy = false;
+        window.isAudioPlaying = false;
+        window.isManualAborted = false;
+        window.recognition.lang = window.currentLang === 'th' ? 'th-TH' : 'en-US';
+        updateLottie('thinking');
+
+        try {
+            window.recognition.start();
+        } catch (e) {
+            window.isListening = false;
+            updateMicUI(false);
+            updateLottie('idle');
         }
         return;
     }
 
-    const wasListening = window.isListening;
+    // โหมดตู้คีออสก์: ทำงานเหมือนเดิม 100%
+    if (!window.recognition) initSpeechRecognition();
+    if (!window.recognition) return;
 
+    const wasListening = window.isListening;
     stopAllSpeech();
     if (typeof forceStopAllMic === "function") forceStopAllMic();
-    
+
     if (window.micTimer) clearTimeout(window.micTimer);
     window.isBusy = false;
     window.isAudioPlaying = false;
@@ -285,36 +326,18 @@ function toggleListening() {
     if (wasListening) {
         updateLottie('idle');
         window.isManualAborted = true;
-        console.log("🛑 [Manual] User Stopped Mic (ปิดไมค์สำเร็จ)");
     } else {
         updateLottie('thinking');
         window.recognition.lang = window.currentLang === 'th' ? 'th-TH' : 'en-US';
-
-        if (isLiffMode()) {
-            try {
-                window.isManualAborted = false;
-                window.recognition.start();
-                console.log("🎤 [LIFF] User Triggered Mic (เปิดไมค์ทันที)");
-            } catch (e) {
-                console.warn("LIFF Mic Start Error:", e.message);
-                window.isListening = false;
-                updateMicUI(false);
-                updateLottie('idle');
-            }
-            return;
-        }
-
         setTimeout(() => {
             try {
                 window.isManualAborted = false;
                 window.recognition.start();
-                console.log("🎤 [Manual] User Triggered Mic (เปิดไมค์สำเร็จ)");
             } catch (e) {
-                console.warn("Prevented Mic Overlap:", e.message);
                 window.isListening = false;
                 updateLottie('idle');
             }
-        }, 400); 
+        }, 400);
     }
 }
 
