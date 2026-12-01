@@ -1480,6 +1480,19 @@ function greetWelcomeBack() {
 
 // --- ระบบคัดกรองใบขับขี่ (ทำงานเฉพาะโหมดตู้คีออสก์) ---
 
+function formatLicenseTypeByLang(type, isThai) {
+    if (isThai) return type;
+    return String(type || '')
+        .replace(/รถจักรยานยนต์|มอเตอร์ไซค์/g, 'Motorcycle')
+        .replace(/รถยนต์/g, 'Car')
+        .replace(/รถบรรทุก/g, 'Truck')
+        .replace(/สาธารณะ/g, 'Public Vehicle')
+        .replace(/แบบชั่วคราว\s*\(2 ปี\)/g, 'Temporary (2-Year)')
+        .replace(/แบบ 5 ปี/g, '5-Year')
+        .replace(/\(ชั่วคราว\)/g, '(Temporary)')
+        .replace(/\(5 ปี\)/g, '(5-Year)');
+}
+
 function startLicenseCheck(type) {
     forceStopAllMic();
     isAtHome = false;
@@ -1489,7 +1502,10 @@ function startLicenseCheck(type) {
         selectLicenseExpiry(type, '3to3');
         return;
     }
-    const msg = isThai ? `ใบขับขี่ ${type} เดิมของท่าน เป็นแบบไหนครับ?` : `What type is your current ${type} license?`;
+    const displayType = formatLicenseTypeByLang(type, isThai);
+    const msg = isThai
+        ? `ใบขับขี่ ${displayType} เดิมของท่าน เป็นแบบไหนครับ?`
+        : `What type is your current ${displayType} license?`;
     displayResponse(msg);
 
     if (isThai) {
@@ -1506,7 +1522,10 @@ function startLicenseCheck(type) {
 
 function selectLicenseExpiry(type, period) {
     const isThai = window.currentLang === 'th';
-    const msg = isThai ? `ใบขับขี่ ${type} ของท่าน หมดอายุหรือยังครับ?` : `Has your ${type} license expired?`;
+    const displayType = formatLicenseTypeByLang(type, isThai);
+    const msg = isThai
+        ? `ใบขับขี่ ${displayType} ของท่าน หมดอายุหรือยังครับ?`
+        : `Has your ${displayType} license expired?`;
     displayResponse(msg);
 
     if (isThai) {
@@ -1516,50 +1535,65 @@ function selectLicenseExpiry(type, period) {
     }
 
     renderOptionButtons([
-        { th: "✅ ยังไม่หมดอายุ / ไม่เกิน 1 ปี", en: "Not expired / Under 1 year", action: () => { forceStopAllMic(); showLicenseChecklist(type, period, 'normal'); }, borderColor: "#28a745" },
-        { th: "⚠️ หมดอายุเกิน 1 ปี (ไม่เกิน 3 ปี)", en: "Expired 1-3 years", action: () => { forceStopAllMic(); showLicenseChecklist(type, period, 'over1'); }, borderColor: "#ffc107" },
-        { th: "❌ หมดอายุเกิน 3 ปี", en: "Expired over 3 years", action: () => { forceStopAllMic(); showLicenseChecklist(type, period, 'over3'); }, borderColor: "#dc3545" }
+        { th: "✅ ยังไม่หมดอายุ / ไม่เกิน 1 ปี", en: "✅ Not expired / Under 1 year", action: () => { forceStopAllMic(); showLicenseChecklist(type, period, 'normal'); }, borderColor: "#28a745" },
+        { th: "⚠️ หมดอายุเกิน 1 ปี (ไม่เกิน 3 ปี)", en: "⚠️ Expired 1-3 years", action: () => { forceStopAllMic(); showLicenseChecklist(type, period, 'over1'); }, borderColor: "#ffc107" },
+        { th: "❌ หมดอายุเกิน 3 ปี", en: "❌ Expired over 3 years", action: () => { forceStopAllMic(); showLicenseChecklist(type, period, 'over3'); }, borderColor: "#dc3545" }
     ]);
 }
 
 function showLicenseChecklist(type, period, expiry) {
     const isThai = window.currentLang === 'th';
-    let docs = ["บัตรประชาชน (ตัวจริง)", "ใบขับขี่เดิม", "ใบรับรองแพทย์ (ไม่เกิน 1 เดือน)"];
+    const displayType = formatLicenseTypeByLang(type, isThai);
+
+    let docs = isThai
+        ? ["บัตรประชาชน (ตัวจริง)", "ใบขับขี่เดิม", "ใบรับรองแพทย์ (ไม่เกิน 1 เดือน)"]
+        : ["Original ID Card", "Current Driver License", "Medical Certificate (issued within 1 month)"];
     let note = "";
+
     if (period === '3to3') {
         if (expiry === 'normal' || expiry === 'over1') {
-            note = "อบรมออนไลน์ 2 ชม. และทดสอบสมรรถภาพร่างกาย + เช็คประวัติอาชญากรรม";
-            docs.push("ผลผ่านการอบรมออนไลน์");
+            note = isThai
+                ? "อบรมออนไลน์ 2 ชม. และทดสอบสมรรถภาพร่างกาย + เช็คประวัติอาชญากรรม"
+                : "2-hour online training + physical fitness test + criminal background check";
+            docs.push(isThai ? "ผลผ่านการอบรมออนไลน์" : "Online training completion proof");
         } else if (expiry === 'over3') {
-            note = "อบรมออนไลน์ 2 ชม. + ทดสอบสมรรถภาพ + สอบขับรถใหม่ + เช็คประวัติอาชญากรรม";
-            docs.push("ผลผ่านการอบรมออนไลน์");
+            note = isThai
+                ? "อบรมออนไลน์ 2 ชม. + ทดสอบสมรรถภาพ + สอบขับรถใหม่ + เช็คประวัติอาชญากรรม"
+                : "2-hour online training + physical test + practical driving test + criminal background check";
+            docs.push(isThai ? "ผลผ่านการอบรมออนไลน์" : "Online training completion proof");
         }
     } else if (period === '2to5') {
-        if (expiry === 'normal') note = "เปลี่ยนเป็น 5 ปี: ไม่ต้องอบรม ต่อได้ทันที";
-        else if (expiry === 'over1') note = "ขาดเกิน 1 ปี: อบรมสำนักงาน 5 ชม. และสอบข้อเขียนใหม่";
-        else if (expiry === 'over3') note = "ขาดเกิน 3 ปี: อบรมสำนักงาน 5 ชม. สอบข้อเขียนและสอบขับรถใหม่";
+        if (expiry === 'normal') {
+            note = isThai ? "เปลี่ยนเป็น 5 ปี: ไม่ต้องอบรม ต่อได้ทันที" : "Upgrade to 5-year: No training required, can renew immediately";
+        } else if (expiry === 'over1') {
+            note = isThai ? "ขาดเกิน 1 ปี: อบรมสำนักงาน 5 ชม. และสอบข้อเขียนใหม่" : "Expired 1-3 years: 5-hour in-office training + retake written exam";
+        } else if (expiry === 'over3') {
+            note = isThai ? "ขาดเกิน 3 ปี: อบรมสำนักงาน 5 ชม. สอบข้อเขียนและสอบขับรถใหม่" : "Expired over 3 years: 5-hour in-office training + written and practical driving exams";
+        }
     } else if (period === '5to5') {
         if (expiry === 'normal') {
-            docs.push("ผลผ่านการอบรมออนไลน์ (1 ชม.)");
-            note = "ต่ออายุ 5 ปี: อบรมออนไลน์ DLT e-Learning 1 ชม.";
+            docs.push(isThai ? "ผลผ่านการอบรมออนไลน์ (1 ชม.)" : "Online training completion proof (1 hr)");
+            note = isThai ? "ต่ออายุ 5 ปี: อบรมออนไลน์ DLT e-Learning 1 ชม." : "5-year renewal: Complete 1-hour DLT e-Learning online training";
         } else if (expiry === 'over1') {
-            docs.push("ผลผ่านการอบรมออนไลน์ (2 ชม.)");
-            note = "ขาดเกิน 1 ปี: อบรมออนไลน์ 2 ชม. และต้องสอบข้อเขียนใหม่";
+            docs.push(isThai ? "ผลผ่านการอบรมออนไลน์ (2 ชม.)" : "Online training completion proof (2 hrs)");
+            note = isThai ? "ขาดเกิน 1 ปี: อบรมออนไลน์ 2 ชม. และต้องสอบข้อเขียนใหม่" : "Expired 1-3 years: 2-hour online training + retake written exam";
         } else if (expiry === 'over3') {
-            note = "ขาดเกิน 3 ปี: ต้องอบรม 5 ชม. ที่ขนส่งเท่านั้น + สอบข้อเขียน + สอบขับรถ";
+            note = isThai ? "ขาดเกิน 3 ปี: ต้องอบรม 5 ชม. ที่ขนส่งเท่านั้น + สอบข้อเขียน + สอบขับรถ" : "Expired over 3 years: 5-hour in-office training + written and practical driving exams";
         }
     }
+
+    const printBtnLabel = isThai ? "🖨️ ปริ้นใบนำทาง" : "🖨️ Print Guide";
     let checklistHTML = "";
     docs.forEach((d, idx) => {
         checklistHTML += `<div class="check-item" onclick="document.getElementById('chk-${idx}').click()"><input type="checkbox" class="doc-check" id="chk-${idx}" onchange="checkChecklist()" onclick="event.stopPropagation()"><label>${d}</label></div>`;
     });
     const resultHTML = `
         <div class="checklist-card">
-            <strong style="font-size:22px;">${type}</strong><br>
+            <strong style="font-size:22px;">${displayType}</strong><br>
             <div style="background:#e8f0fe; color:#1a73e8; padding:12px; border-radius:8px; margin-top:10px; font-weight:bold;">💡 ${note}</div>
             <hr style="margin:15px 0; border:0; border-top:1px solid #eee;">
             ${checklistHTML}
-            <button id="btnPrintGuide" style="display:none;" onclick="printLicenseNote('${type}', '${note}', '${docs.join('\\n')}'); setTimeout(() => { backToHomeKeepPerson(); }, 6000);">🖨️ ปริ้นใบนำทาง</button>
+            <button id="btnPrintGuide" style="display:none;" onclick="printLicenseNote('${displayType}', '${note}', '${docs.join('\\n')}'); setTimeout(() => { backToHomeKeepPerson(); }, 6000);">${printBtnLabel}</button>
         </div>`;
     displayResponse(resultHTML);
 
@@ -2372,3 +2406,56 @@ function closeQueueModal() {
         }, 120);
     }
 }
+
+// ==========================================
+// 🌐 แปลข้อความการ์ดบริการและการ์ดคัดกรองฝั่งตู้คีออสก์อัตโนมัติตามโหมด TH / EN
+// ==========================================
+const KIOSK_UI_TH_TO_EN = {
+    'ระบบบริการสะดวก': 'Quick Service',
+    'พิมพ์สำเนาบัตรประชาชน': 'Print ID Card Copy',
+    'รับบัตรคิวงานตรวจสภาพรถ': 'Vehicle Inspection Queue',
+    'กรอกแบบฟอร์มคำขออัตโนมัติ': 'Auto-Fill Application Form',
+    'ระบบคัดกรองเอกสารต่อใบขับขี่:': 'License Renewal Document Checker:',
+    'ระบบคัดกรองเอกสารต่อใบขับขี่': 'License Renewal Document Checker',
+    'ใบขับขี่': "Driver's License",
+    'รถยนต์': 'Car',
+    'มอเตอร์ไซค์': 'Motorcycle',
+    'รถจักรยานยนต์': 'Motorcycle',
+    'รถบรรทุก': 'Truck',
+    'วันคริสมาสต์': 'Christmas',
+    'วันลอยกระทง': 'Loy Krathong'
+};
+
+const _kioskOrigTextMap = new WeakMap();
+let _lastSyncedUiLang = 'th';
+
+function syncKioskCardsLanguage(force = false) {
+    const lang = window.currentLang || 'th';
+    if (!force && lang === _lastSyncedUiLang) return;
+    _lastSyncedUiLang = lang;
+
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+    let node;
+    while ((node = walker.nextNode())) {
+        const parent = node.parentElement;
+        if (!parent) continue;
+        if (parent.closest('#response-text, #faq-container, #feedback-container, script, style, input, textarea')) continue;
+
+        if (lang === 'en') {
+            const raw = node.nodeValue || '';
+            const trimmed = raw.trim();
+            if (KIOSK_UI_TH_TO_EN[trimmed]) {
+                if (!_kioskOrigTextMap.has(node)) _kioskOrigTextMap.set(node, raw);
+                node.nodeValue = raw.replace(trimmed, KIOSK_UI_TH_TO_EN[trimmed]);
+            }
+        } else {
+            if (_kioskOrigTextMap.has(node)) {
+                node.nodeValue = _kioskOrigTextMap.get(node);
+            }
+        }
+    }
+}
+
+document.addEventListener('click', () => {
+    setTimeout(() => syncKioskCardsLanguage(false), 30);
+}, true);
