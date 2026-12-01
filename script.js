@@ -16,10 +16,10 @@ function isLiffMode() {
 // - 'native_first'    = ใช้เสียงจากเครื่องมือถือทั้งคู่ (กระชับ ชัด และสำรองด้วย ResponsiveVoice อัตโนมัติ)
 // - 'responsive_only' = ใช้เสียง ResponsiveVoice (โทนตอนตอบคำถามในคลิป) ทั้งตอนแนะนำตัวและตอบคำถาม
 // =========================================================================
-const LIFF_TTS_MODE          = 'native_first';
-const LIFF_NATIVE_TTS_RATE   = 1.2;  // ✏️ ความเร็วเสียงจากเครื่องมือถือ (1.0 = ปกติ, 1.2 = กระชับ)
-const LIFF_NATIVE_TTS_PITCH  = 1.0;  // ✏️ ระดับเสียง สูง-ต่ำ
-const LIFF_FALLBACK_RV_RATE  = 1.18; // ✏️ ความเร็วเสียง ResponsiveVoice (กระชับ)
+const LIFF_TTS_MODE          = 'responsive_only';
+const LIFF_NATIVE_TTS_RATE   = 1.1;  // ✏️ ความเร็วเสียงจากเครื่องมือถือ (1.0 = ปกติ, 1.2 = กระชับ)
+const LIFF_NATIVE_TTS_PITCH  = 0.8;  // ✏️ ระดับเสียง สูง-ต่ำ
+const LIFF_FALLBACK_RV_RATE  = 1.0; // ✏️ ความเร็วเสียง ResponsiveVoice (กระชับ)
 const LIFF_FALLBACK_RV_PITCH = 1.0;  // ✏️ ระดับเสียง ResponsiveVoice
 
 window.speechGenerationId = 0;
@@ -1809,15 +1809,16 @@ function cleanTextForSpeech(text) {
         .replace(/รย\.(\d+)/g, 'รย $1')
         .replace(/บ\.(\d+)/g, 'บ $1')
         .replace(/ท\.(\d+)/g, 'ท $1')
-        .replace(/(^|\n)\s*(\d+)\.\s*/g, '$1ข้อ $2 ')
+        // 🟢 นับตัวเลขเลยไม่ต้องมีคำว่า "ข้อ" และลบจุด/วงเล็บปิดหลังเลขออกไม่ให้สะดุด (รองรับทั้ง 1. , 1) และ 3.1.)
+        .replace(/(^|\n)\s*(\d+(?:\.\d+)?)\s*[.)](?!\d)\s*/g, '$1$2 ')
+        // 🟢 ลบขีดหัวข้อย่อยต้นบรรทัด
         .replace(/(^|\n)\s*[-•]\s*/g, '$1')
-        .replace(/\s*:\s*/g, ', ')
-        .replace(/\s*\/\s*/g, ', ')
+        // 🟢 เปลี่ยน : / วงเล็บ และการขึ้นบรรทัดใหม่ เป็นเว้นวรรคธรรมดา (ไม่ใส่ลูกน้ำ) เพื่อไม่ให้หยุดนานเกินไป
+        .replace(/\s*[:/]\s*/g, ' ')
         .replace(/[()[\]]/g, ' ')
-        .replace(/\s*\n+\s*/g, ', ')
-        .replace(/,\s*,+/g, ', ')
+        .replace(/\s*\n+\s*/g, ' ')
         .replace(/\s{2,}/g, ' ')
-        .replace(/^[\s,]+|[\s,]+$/g, '');
+        .trim();
 }
 
 // 🟢 เสียง ResponsiveVoice ในโหมด LIFF (ใช้เมื่อตั้งเป็น responsive_only หรือเป็นตัวสำรองอัตโนมัติ)
