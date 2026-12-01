@@ -1,5 +1,5 @@
 /**
- * 🚀 สมองกลน้องนำทาง - Ultimate Hybrid Version (v4.3 ResponsiveVoice Unified for Mobile/Tablet + Smooth Chunking)
+ * 🚀 สมองกลน้องนำทาง - Ultimate Hybrid Version (v4.4 ResponsiveVoice Unified for Mobile/Tablet + Smooth Chunking)
  * + [KIOSK-PC] คงโครงสร้างและฟีเจอร์ฝั่งตู้คีออสก์ Windows เดิมครบ 100% (Face-API, WAV/MP3, WakeWord, คัดกรองใบขับขี่, คิว, ฟอร์ม, แปลการ์ด TH/EN)
  * + [MOBILE/TABLET & LIFF] ใช้เสียง ResponsiveVoice โทนเดียวทั้งทักทายและตอบคำถาม (แก้ปัญหาแท็บเล็ตไม่อ่านเสียง),
  *                          แยกความเร็วทักทายกับตอบคำถาม, หั่นประโยคสมูทไม่ตัดกลางคำ และตัดคำว่า "ข้อ" ออกแล้ว
@@ -481,7 +481,7 @@ function runSmartLocalSearch(userQuery) {
         return {
             type: 'DIRECT',
             speakText: isTh
-                ? "น้องนำทางสวัสดีครับ มีข้อสงสัยตรงไหน สอบถามน้องนำทางได้เลยนะครับ"
+                ? "น้องนำทาง สวัสดีครับ มีข้อสงสัยตรงไหน สอบถามน้องนำทาง ได้เลยนะครับ"
                 : "Hello! I am Nong Namtang. How can I help you today?"
         };
     }
@@ -974,10 +974,10 @@ function completeLoading() {
 
         const isTh = window.currentLang === 'th';
         const liffGreetingDisplay = isTh
-            ? "น้องนำทางสวัสดีครับ มีข้อสงสัยตรงไหน สอบถามน้องนำทางได้เลยนะครับ"
+            ? "น้องนำทาง สวัสดีครับ มีข้อสงสัยตรงไหน สอบถามน้องนำทาง ได้เลยนะครับ"
             : "Hello! I am Nong Namtang. Feel free to ask me anything about transport services.";
         const liffGreetingSpeech = isTh
-            ? "น้องนำทางสวัสดีครับ มีข้อสงสัยตรงไหน สอบถามน้องนำทางได้เลยนะครับ"
+            ? "น้องนำทาง สวัสดีครับ มีข้อสงสัยตรงไหน สอบถามน้องนำทาง ได้เลยนะครับ"
             : liffGreetingDisplay;
         const liffHintText = isTh
             ? "แตะคำถามที่พบบ่อยด้านล่าง พิมพ์คำถาม หรือกดปุ่มไมค์เพื่อสอบถามได้เลยครับ"
@@ -1846,33 +1846,13 @@ function cleanTextForSpeech(text) {
         .join(' ');
 }
 
-function splitTextForSmoothSpeech(text, maxLen = 85) {
+function splitTextForSmoothSpeech(text) {
     const lines = String(text || '')
         .split(/\n+/)
         .map(cleanLineForSpeech)
         .filter(Boolean);
 
-    const chunks = [];
-    for (const line of lines) {
-        if (line.length <= maxLen) {
-            chunks.push(line);
-            continue;
-        }
-        const words = line.split(' ');
-        let current = '';
-        for (const w of words) {
-            if (!current) {
-                current = w;
-            } else if ((current.length + 1 + w.length) <= maxLen) {
-                current += ' ' + w;
-            } else {
-                chunks.push(current);
-                current = w;
-            }
-        }
-        if (current) chunks.push(current);
-    }
-    return chunks.length > 0 ? chunks : [cleanTextForSpeech(text)].filter(Boolean);
+    return lines.length > 0 ? lines : [cleanTextForSpeech(text)].filter(Boolean);
 }
 
 // 🟢 เสียง ResponsiveVoice (หั่นประโยคสมูท + แยกความเร็วทักทายกับตอบคำถาม + สำรองด้วยเสียงเครื่องหาก RV โหลดไม่ขึ้น)
