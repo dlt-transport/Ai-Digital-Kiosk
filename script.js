@@ -1809,7 +1809,7 @@ function speakWithLiffResponsiveVoice(cleanText, finishSpeak, myGenId, isGreetin
             const rvVoice = window.currentLang === 'th' ? 'Thai Female' : 'UK English Male';
             if (!isGreeting) updateLottie('talking');
             responsiveVoice.speak(cleanText, rvVoice, {
-                rate: 0.9,   // ✏️ ปรับความเร็วเสียงสำรอง ResponsiveVoice ที่นี่
+                rate: 1.1,   // ✏️ ปรับความเร็วเสียงสำรอง ResponsiveVoice ที่นี่
                 pitch: 1.0,   // ✏️ ปรับระดับเสียงสำรองที่นี่
                 volume: 1.0,
                 onstart: () => {
@@ -1858,7 +1858,6 @@ function speakWithLiffNativeTTS(cleanText, finishSpeak, myGenId, isGreeting = fa
     const selectedVoice =
         voices.find(v => matchLang(v) && /Niwat|Premwadee/i.test(v.name))         ||
         voices.find(v => matchLang(v) && /Google/i.test(v.name))                  ||
-        voices.find(v => matchLang(v) && /Kanya|Narisa/i.test(v.name))            ||
         voices.find(v => matchLang(v) && /Neural|Natural|Enhanced/i.test(v.name)) ||
         voices.find(v => matchLang(v));
 
@@ -1869,7 +1868,7 @@ function speakWithLiffNativeTTS(cleanText, finishSpeak, myGenId, isGreeting = fa
         console.log(`%c[LIFF Native TTS] 🎙️ ${selectedVoice.name} (${selectedVoice.lang})`, "color: #00b894; font-weight: bold;");
     }
 
-    msg.rate   = 0.9; // ✏️ ปรับความเร็วเสียงจากเครื่องมือถือที่นี่ (แนะนำ 1.00 - 1.10)
+    msg.rate   = 1.1; // ✏️ ปรับความเร็วเสียงจากเครื่องมือถือที่นี่ (แนะนำ 1.00 - 1.10)
     msg.pitch  = 1.0;  // ✏️ ปรับโทนเสียง สูง-ต่ำ ที่นี่ (1.0 = เสียงธรรมชาติ)
     msg.volume = 1.0;
 
@@ -2007,7 +2006,7 @@ function speak(text, callback = null, isGreeting = false, retryCount = 0) {
 
     if (selectedVoice) msg.voice = selectedVoice;
 
-    msg.rate   = 0.9;
+    msg.rate   = 1.1;
     msg.pitch  = 1.0;
     msg.volume = 1.0;
 
