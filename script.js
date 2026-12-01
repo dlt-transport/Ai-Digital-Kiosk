@@ -1,5 +1,5 @@
 /**
- * 🚀 สมองกลน้องนำทาง - Ultimate Hybrid Version (v4.5 ResponsiveVoice Unified for Mobile/Tablet + Smooth Chunking)
+ * 🚀 สมองกลน้องนำทาง - Ultimate Hybrid Version (v4.6 ResponsiveVoice Unified for Mobile/Tablet + Smooth Chunking)
  * + [KIOSK-PC] คงโครงสร้างและฟีเจอร์ฝั่งตู้คีออสก์ Windows เดิมครบ 100% (Face-API, WAV/MP3, WakeWord, คัดกรองใบขับขี่, คิว, ฟอร์ม, แปลการ์ด TH/EN)
  * + [MOBILE/TABLET & LIFF] ใช้เสียง ResponsiveVoice โทนเดียวทั้งทักทายและตอบคำถาม (แก้ปัญหาแท็บเล็ตไม่อ่านเสียง),
  *                          แยกความเร็วทักทายกับตอบคำถาม, หั่นประโยคสมูทไม่ตัดกลางคำ และตัดคำว่า "ข้อ" ออกแล้ว
@@ -28,7 +28,7 @@ const LIFF_TTS_MODE              = 'responsive_only';
 const MOBILE_BROWSER_USE_RV      = true; // 🟢 true = แท็บเล็ต/มือถือที่เปิดใน Chrome ก็ใช้เสียง ResponsiveVoice ด้วย
 
 // ✏️ 1) ความเร็ว & โทนเสียง "ตอนทักทาย"
-const LIFF_GREETING_RV_RATE      = 1.00; // 0.95 - 1.05 กำลังดี ไม่รัว
+const LIFF_GREETING_RV_RATE      = 0.95; // 0.95 - 1.05 กำลังดี ไม่รัว
 const LIFF_GREETING_RV_PITCH     = 1.00;
 const LIFF_GREETING_NATIVE_RATE  = 0.96;
 const LIFF_GREETING_NATIVE_PITCH = 0.95;
@@ -974,10 +974,10 @@ function completeLoading() {
 
         const isTh = window.currentLang === 'th';
         const liffGreetingDisplay = isTh
-            ? "น้องนำทาง สวัสดีครับ มีข้อสงสัยตรงไหน สอบถามน้องนำทาง ได้เลยนะครับ"
+            ? "น้องนำทาง สวัสดีครับ มีข้อสงสัยตรงไหนสามารถสอบถามน้องนำทางได้เลย"
             : "Hello! I am Nong Namtang. Feel free to ask me anything about transport services.";
         const liffGreetingSpeech = isTh
-            ? "น้องนำทาง สวัสดีครับ มีข้อสงสัยตรงไหน สอบถามน้องนำทาง ได้เลยนะครับ"
+            ? "น้องนำทาง สวัสดีครับ มีข้อสงสัยตรงไหนสามารถสอบถามน้องนำทางได้เลย"
             : liffGreetingDisplay;
         const liffHintText = isTh
             ? "แตะคำถามที่พบบ่อยด้านล่าง พิมพ์คำถาม หรือกดปุ่มไมค์เพื่อสอบถามได้เลยครับ"
@@ -2562,3 +2562,44 @@ function syncKioskCardsLanguage(force = false) {
 document.addEventListener('click', () => {
     setTimeout(() => syncKioskCardsLanguage(false), 30);
 }, true);
+
+// ==========================================
+// 🔆 บังคับไม่ให้หน้าจอดับ (Screen Wake Lock API)
+// ==========================================
+let screenWakeLock = null;
+
+async function enableScreenWakeLock() {
+    if (!('wakeLock' in navigator) || document.hidden || screenWakeLock !== null) return;
+    // หมายเหตุ: หากต้องการให้กันจอดับเฉพาะตู้คีออสก์/แท็บเล็ต (ไม่ใช้ใน LINE LIFF) ให้เอา // หน้าบรรทัดล่างออก
+    // if (isLiffMode()) return;
+
+    try {
+        screenWakeLock = await navigator.wakeLock.request('screen');
+        console.log('🔆 [WakeLock] เปิดระบบกันหน้าจอดับแล้ว');
+
+        screenWakeLock.addEventListener('release', () => {
+            screenWakeLock = null;
+            console.log('🌙 [WakeLock] คืนสิทธิ์หน้าจอแล้ว');
+        });
+    } catch (err) {
+        // บางเครื่องจะขอสิทธิ์ได้หลังมีการแตะหน้าจอครั้งแรก ซึ่งจะทำงานให้อัตโนมัติจากตัวดักด้านล่าง
+        console.warn('⚠️ [WakeLock] รอการแตะหน้าจอเพื่อเปิดใช้งาน:', err.name);
+    }
+}
+
+// 1. เปิดใช้งานทันทีเมื่อโหลดหน้าเว็บเสร็จ
+document.addEventListener('DOMContentLoaded', enableScreenWakeLock);
+
+// 2. เปิดใช้งานเมื่อมีการแตะหรือคลิกหน้าจอ (รองรับมือถือ/แท็บเล็ตที่บังคับให้แตะจอก่อน)
+['click', 'touchstart'].forEach(evt => {
+    document.addEventListener(evt, () => {
+        if (screenWakeLock === null) enableScreenWakeLock();
+    }, { passive: true });
+});
+
+// 3. ขอสิทธิ์กันจอดับใหม่อัตโนมัติทุกครั้งที่สลับกลับมาหน้าเว็บนี้
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+        enableScreenWakeLock();
+    }
+});
