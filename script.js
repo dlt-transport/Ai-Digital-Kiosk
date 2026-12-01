@@ -955,10 +955,10 @@ function completeLoading() {
 
         const isTh = window.currentLang === 'th';
         const liffGreetingDisplay = isTh
-            ? "น้องนำทางสวัสดีครับ มีข้อสงสัยตรงไหน สอบถามน้องนำทางได้เลยนะครับ"
+            ? "น้องนำทางสวัสดีครับ อยากทราบข้อมูลส่วนไหนสอบถามได้เลยครับ"
             : "Hello! I am Nong Namtang. Feel free to ask me anything about transport services.";
         const liffGreetingSpeech = isTh
-            ? "น้องนำทางสวัสดีครับ มีข้อสงสัยตรงไหน สอบถามน้องนำทางได้เลยนะครับ"
+            ? "น้องนำทางสวัสดีครับ อยากทราบข้อมูลส่วนไหนสอบถามได้เลยครับ"
             : liffGreetingDisplay;
         const liffHintText = isTh
             ? "แตะคำถามที่พบบ่อยด้านล่าง พิมพ์คำถาม หรือกดปุ่มไมค์เพื่อสอบถามได้เลยครับ"
