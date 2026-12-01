@@ -55,7 +55,7 @@ function unlockMobileAudio() {
     } catch (e) {}
 }
 
-const DB_CACHE_KEY = 'nongnamtang_db_cache_v1';
+const DB_CACHE_KEY = 'nongnamtang_db_cache_v2';
 
 function loadDatabaseFromCache() {
     try {
@@ -402,20 +402,29 @@ function renderInlineSuggestionCard(message, suggestions) {
 
 function renderFocusedResponseCard(focusedText, fullAnswer, subIntent) {
     window._smartFullAnswer = fullAnswer;
-    const badgeMap = {
+    const isTh = window.currentLang === 'th';
+    const badgeMap = isTh ? {
         schedule: '📅 สรุปวัน / เวลาทำการ',
         queue: '🗓️ สรุปการจองคิว',
         docs: '📋 สรุปเอกสารที่ต้องใช้',
         fee: '💰 สรุปค่าธรรมเนียม',
         qual: '👤 สรุปคุณสมบัติผู้ขอ',
         steps: '🧭 สรุปขั้นตอนดำเนินการ'
+    } : {
+        schedule: '📅 Service Schedule',
+        queue: '🗓️ Queue Booking',
+        docs: '📋 Required Documents',
+        fee: '💰 Fees',
+        qual: '👤 Qualifications',
+        steps: '🧭 Procedure'
     };
-    const badgeTitle = badgeMap[subIntent] || '💡 คำตอบตรงประเด็น';
+    const badgeTitle = badgeMap[subIntent] || (isTh ? '💡 คำตอบตรงประเด็น' : '💡 Quick Answer');
+    const fullBtnText = isTh ? '📄 ดูรายละเอียดทั้งหมด' : '📄 View Full Details';
     const html = `
         <div style="display:inline-block; background:#f0edff; color:#4834d4; font-size:13px; font-weight:800; padding:3px 10px; border-radius:12px; margin-bottom:6px;">${badgeTitle}</div>
         <div>${escapeHtmlSafe(focusedText).replace(/\n/g, '<br>')}</div>
         <div style="margin-top:10px;">
-            <button type="button" onclick="showFullSmartAnswer()" style="padding:6px 14px; border-radius:16px; border:1.5px solid #6c5ce7; background:#ffffff; color:#6c5ce7; font-family:'Sarabun',sans-serif; font-size:13px; font-weight:700; cursor:pointer;">📄 ดูรายละเอียดทั้งหมด</button>
+            <button type="button" onclick="showFullSmartAnswer()" style="padding:6px 14px; border-radius:16px; border:1.5px solid #6c5ce7; background:#ffffff; color:#6c5ce7; font-family:'Sarabun',sans-serif; font-size:13px; font-weight:700; cursor:pointer;">${fullBtnText}</button>
         </div>
     `;
     const responseEl = document.getElementById('response-text');
@@ -2170,7 +2179,7 @@ async function initDatabase() {
         }
 
         try {
-            const res = await fetch(GAS_URL);
+            const res = await fetch(`${GAS_URL}?t=${Date.now()}`, { cache: 'no-store' });
             const json = await res.json();
             if (json.database) {
                 window.localDatabase = json.database;
@@ -2219,7 +2228,7 @@ async function initDatabase() {
     }, 200);
 
     try {
-        const res = await fetch(GAS_URL);
+        const res = await fetch(`${GAS_URL}?t=${Date.now()}`, { cache: 'no-store' });
         const json = await res.json();
         if (json.database) {
             window.localDatabase = json.database;
@@ -2271,19 +2280,21 @@ if (typeof speechSynthesis !== 'undefined' && typeof speechSynthesis.addEventLis
 function renderFeedbackButtons() {
     const container = document.getElementById('feedback-container');
     if (!container) return;
+    const isTh = window.currentLang === 'th';
     container.innerHTML = `
-        <button class="feedback-btn btn-correct" onclick="submitFeedback('CORRECT')">✅ ถูกต้อง</button>
-        <button class="feedback-btn btn-incorrect" onclick="submitFeedback('INCORRECT')">❌ ไม่ถูกต้อง</button>
+        <button class="feedback-btn btn-correct" onclick="submitFeedback('CORRECT')">${isTh ? '✅ ถูกต้อง' : '✅ Helpful'}</button>
+        <button class="feedback-btn btn-incorrect" onclick="submitFeedback('INCORRECT')">${isTh ? '❌ ไม่ถูกต้อง' : '❌ Not Helpful'}</button>
     `;
 }
 
 async function submitFeedback(result) {
+    const isTh = window.currentLang === 'th';
     const urlToCheck = `${GAS_URL}?action=feedback&query=${encodeURIComponent(lastAskedQuestion)}&result=${result}`;
     const container = document.getElementById('feedback-container');
-    container.innerHTML = "กำลังส่ง...";
+    container.innerHTML = isTh ? "กำลังส่ง..." : "Sending...";
     try {
         await fetch(urlToCheck, { mode: 'no-cors' });
-        container.innerHTML = "ขอบคุณที่ให้คำแนะนำครับ!";
+        container.innerHTML = isTh ? "ขอบคุณที่ให้คำแนะนำครับ!" : "Thank you for your feedback!";
     } catch (e) {
         console.error("ส่งพลาด:", e);
     }
