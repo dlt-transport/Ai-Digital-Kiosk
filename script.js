@@ -1,5 +1,5 @@
 /**
- * 🚀 สมองกลน้องนำทาง - Ultimate Hybrid Version (v3.4 Native Mobile TTS-First + Smart Local Engine)
+ * 🚀 สมองกลน้องนำทาง - Ultimate Hybrid Version (v3.5 Native Mobile TTS-First + Smart Local Engine)
  * + [KIOSK] คงโครงสร้างและฟีเจอร์ฝั่งตู้คีออสก์เดิมครบ 100% (Face-API, WAV/MP3, WakeWord, คัดกรองใบขับขี่, คิว, ฟอร์ม)
  * + [LIFF] ลองเสียง TTS จากเครื่องมือถือก่อน แล้วสลับไป ResponsiveVoice อัตโนมัติหากถูกบล็อก,
  *          รอแตะหน้าจอครั้งแรกค่อยทักทาย (ตัดป๊อปอัป ALLOW ถาวร), ไม่ใช้ไฟล์ .wav/.mp3, ขยายเวลารอไมค์
@@ -216,7 +216,10 @@ const SMART_DOMAIN_CONCEPTS = [
     'เปลี่ยนเครื่อง', 'เชื้อเพลิง', 'แก๊ส', 'ม.79', 'ม.89', 'เลิกใช้รถ', 'ไม่เสียภาษี', 'ย้ายรถ', 'บอกเลิกสัญญา', 'ยกเลิกการจดทะเบียน',
     'ประกอบการ', 'บรรจุรถ', 'เพิ่มรถ', 'ถอนรถ', 'tsm', 'อบรม', 'จองคิว',
     'ใหม่', 'ต่อ', 'ขอ', 'ทำ', 'แจ้ง', 'เปลี่ยน', 'รถยนต์', 'รถจักรยานยนต์',
-    'license', 'renew', 'lost', 'damaged', 'new', 'paper', 'document', 'apply'
+    'license', 'renew', 'renewal', 'lost', 'damaged', 'new', 'paper', 'document', 'apply',
+    'transfer', 'ownership', 'tax', 'vehicle', 'car', 'truck', 'motorcycle', 'commercial',
+    'plate', 'registration', 'book', 'color', 'engine', 'fuel', 'gas', 'modification',
+    'canopy', 'roof', 'permit', 'business', 'training', 'schedule', 'queue', 'cancel', 'relocate'
 ];
 
 function escapeHtmlSafe(str) {
@@ -487,7 +490,8 @@ function runSmartLocalSearch(userQuery) {
             if (!rawKeys.trim()) continue;
 
             const rawKeyParts = rawKeys.split(/[,|\n]/).map(k => k.trim()).filter(k => k !== "");
-            const primaryLabel = rawKeyParts[0] || "";
+            const firstEnKey = rawKeyParts.find(k => /[a-zA-Z]/.test(k) && !/[\u0E00-\u0E7F]/.test(k));
+            const primaryLabel = (!isTh && firstEnKey) ? firstEnKey : (rawKeyParts[0] || "");
             const normKeyList = rawKeyParts.map(k => normalizeSmartQuery(k)).filter(k => k !== "");
             const ans = isTh ? (item[1] || "") : (item[2] || item[1] || "");
             if (!ans) continue;
