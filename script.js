@@ -1,9 +1,9 @@
 /**
- * 🚀 สมองกลน้องนำทาง - Ultimate Hybrid Version (v3.2 Smart Local Engine + LIFF First Greeting)
+ * 🚀 สมองกลน้องนำทาง - Ultimate Hybrid Version (v3.4 Native Mobile TTS-First + Smart Local Engine)
  * + [KIOSK] คงโครงสร้างและฟีเจอร์ฝั่งตู้คีออสก์เดิมครบ 100% (Face-API, WAV/MP3, WakeWord, คัดกรองใบขับขี่, คิว, ฟอร์ม)
- * + [LIFF] โหมดถาม-ตอบล้วน + ทักทายครั้งแรกเมื่อเปิดหน้าเว็บ + เสียงอ่านโทนเดียว (เรท 1.08) + ขยายเวลารอไมค์
- * + [SMART] Smart Local Engine (ฟรี 100% ไม่ใช้ AI API ภายนอก): แก้คำเพี้ยน STT, กันสับสนเจตนา,
- *           ดึงคำตอบตรงประเด็นพร้อมปุ่มดูทั้งหมด และปุ่มแนะนำหัวข้อใกล้เคียง
+ * + [LIFF] ลองเสียง TTS จากเครื่องมือถือก่อน แล้วสลับไป ResponsiveVoice อัตโนมัติหากถูกบล็อก,
+ *          รอแตะหน้าจอครั้งแรกค่อยทักทาย (ตัดป๊อปอัป ALLOW ถาวร), ไม่ใช้ไฟล์ .wav/.mp3, ขยายเวลารอไมค์
+ * + [SMART] Smart Local Engine (ฟรี 100% ไม่ใช้ AI API ภายนอก)
  */
 
 function isLiffMode() {
@@ -16,6 +16,9 @@ window.speechGenerationId = 0;
 window.micNeedsReinit = false;
 window.hasSubmittedCurrentMic = false;
 window.liffMicMaxTimer = null;
+window.liffNativeStartTimer = null;
+window.liffNativeTtsStatus = 'unknown'; // 'unknown' | 'ok' | 'failed'
+window._currentUtterance = null;
 window.hasLiffGreeted = false;
 window._smartFullAnswer = "";
 window._smartSuggestions = [];
@@ -24,6 +27,13 @@ function clearLiffMicMaxTimer() {
     if (window.liffMicMaxTimer) {
         clearTimeout(window.liffMicMaxTimer);
         window.liffMicMaxTimer = null;
+    }
+}
+
+function clearLiffNativeStartTimer() {
+    if (window.liffNativeStartTimer) {
+        clearTimeout(window.liffNativeStartTimer);
+        window.liffNativeStartTimer = null;
     }
 }
 
@@ -164,7 +174,7 @@ function rememberFace(descriptor) {
 }
 
 // =========================================================================
-// 🧠 SMART LOCAL QA ENGINE (v3.2 — ทำงานฝั่ง Client 100% ฟรีตลอดไป)
+// 🧠 SMART LOCAL QA ENGINE (ทำงานฝั่ง Client 100% ฟรีตลอดไป)
 // =========================================================================
 
 const SMART_SYNONYM_RULES = [
@@ -758,7 +768,9 @@ function toggleListening() {
             return;
         }
 
-        if (window.isBusy || window.isAudioPlaying || window.currentAudio || (typeof responsiveVoice !== 'undefined' && typeof responsiveVoice.isPlaying === 'function' && responsiveVoice.isPlaying())) {
+        const nativeSpeaking = (typeof window.speechSynthesis !== 'undefined' && window.speechSynthesis && window.speechSynthesis.speaking);
+        const rvSpeaking = (typeof responsiveVoice !== 'undefined' && typeof responsiveVoice.isPlaying === 'function' && responsiveVoice.isPlaying());
+        if (window.isBusy || window.isAudioPlaying || window.currentAudio || nativeSpeaking || rvSpeaking) {
             stopAllSpeech();
         }
 
@@ -860,7 +872,7 @@ function stopListening() {
     }
 }
 
-// --- การทักทายครั้งแรกในโหมด LIFF & Splash Screen ---
+// --- การทักทายในโหมด LIFF (รอแตะหน้าจอครั้งแรก กันป๊อปอัป ALLOW) & Splash Screen ---
 
 function renderLiffWelcomeCard(mainMsg, hintMsg) {
     const responseEl = document.getElementById('response-text');
@@ -871,51 +883,27 @@ function renderLiffWelcomeCard(mainMsg, hintMsg) {
     `;
 }
 
-// 🟢 รอให้ ResponsiveVoice และรายชื่อเสียงภาษาไทยของเครื่องพร้อมก่อนค่อยพูดทักทาย
-function waitForLiffVoiceReady(onReady, maxWaitMs = 3000) {
-    const startTime = Date.now();
-    const targetPrefix = (window.currentLang === 'th') ? /^th/i : /^en/i;
-
-    const check = () => {
-        if (!isLiffMode() || window.hasLiffGreeted || !isAtHome || window.isMuted || window.isListening) return;
-
-        const rvExists = (typeof responsiveVoice !== 'undefined' && typeof responsiveVoice.speak === 'function');
-        const rvReady = rvExists && (typeof responsiveVoice.isReady !== 'function' || responsiveVoice.isReady());
-
-        let systemVoiceLoaded = true;
-        if (typeof window.speechSynthesis !== 'undefined' && window.speechSynthesis && typeof window.speechSynthesis.getVoices === 'function') {
-            const voices = window.speechSynthesis.getVoices() || [];
-            systemVoiceLoaded = voices.some(v => v.lang && targetPrefix.test(v.lang));
-        }
-
-        if (rvReady && systemVoiceLoaded) {
-            // เผื่อเวลา 200ms ให้ ResponsiveVoice อัปเดตรายชื่อเสียงในเครื่องให้ตรงกับตอนอ่านคำตอบ
-            setTimeout(onReady, 200);
-            return;
-        }
-
-        if (Date.now() - startTime >= maxWaitMs) {
-            if (rvExists) onReady();
-            return;
-        }
-        setTimeout(check, 150);
-    };
-    check();
-}
-
-function playLiffFirstGreeting(msg) {
+function setupLiffTapToGreet(speechMsg) {
     if (!isLiffMode() || window.hasLiffGreeted) return;
-    if (!isAtHome || window.isMuted || window.isBusy || window.isListening) return;
 
-    waitForLiffVoiceReady(() => {
-        if (!isLiffMode() || window.hasLiffGreeted) return;
-        if (!isAtHome || window.isMuted || window.isBusy || window.isListening) return;
+    const onFirstTap = (e) => {
+        document.removeEventListener('click', onFirstTap, true);
+        if (window.hasLiffGreeted || !isAtHome || window.isMuted || window.isBusy || window.isListening) return;
 
+        // หากการแตะครั้งแรกคือการกดปุ่มคำถาม ปุ่มไมค์ ปุ่มส่ง ช่องพิมพ์ หรือปุ่มเมนู ให้ข้ามคำทักทายไปทำงานนั้นทันที
+        if (e.target && e.target.closest('button, input, textarea, a')) {
+            window.hasLiffGreeted = true;
+            return;
+        }
+
+        unlockMobileAudio();
         window.hasLiffGreeted = true;
-        speak(msg, () => {
+        speak(speechMsg, () => {
             window.isBusy = false;
         }, true);
-    }, 3000);
+    };
+
+    document.addEventListener('click', onFirstTap, true);
 }
 
 function completeLoading() {
@@ -934,9 +922,8 @@ function completeLoading() {
         const liffGreetingDisplay = isTh
             ? "น้องนำทางสวัสดีครับ มีข้อสงสัยตรงไหน สอบถามน้องนำทางได้เลยนะครับ"
             : "Hello! I am Nong Namtang. Feel free to ask me anything about transport services.";
-        // 🟢 ใส่จังหวะเว้นวรรคเฉพาะตอนอ่านออกเสียง เพื่อให้สำเนียงและโทนเสียงเหมือนตอนอ่านคำตอบ
         const liffGreetingSpeech = isTh
-            ? "น้องนำทาง, สวัสดีครับ, มีข้อสงสัยตรงไหน, สอบถามน้องนำทางได้เลยนะครับ"
+            ? "น้องนำทางสวัสดีครับ มีข้อสงสัยตรงไหน สอบถามน้องนำทางได้เลยนะครับ"
             : liffGreetingDisplay;
         const liffHintText = isTh
             ? "แตะคำถามที่พบบ่อยด้านล่าง พิมพ์คำถาม หรือกดปุ่มไมค์เพื่อสอบถามได้เลยครับ"
@@ -949,22 +936,23 @@ function completeLoading() {
         if (typeof applyFestivalThemeFromSheet === 'function') applyFestivalThemeFromSheet();
         initSpeechRecognition();
 
-        const triggerGreetingOnce = () => {
-            playLiffFirstGreeting(liffGreetingSpeech);
-        };
+        // อุ่นเครื่องรายชื่อเสียงของมือถือไว้ล่วงหน้า
+        try {
+            if (typeof window.speechSynthesis !== 'undefined' && window.speechSynthesis) {
+                window.speechSynthesis.getVoices();
+            }
+        } catch (e) {}
+
+        // รอแตะหน้าจอครั้งแรกค่อยทักทาย เพื่อไม่ให้เด้งป๊อปอัป ALLOW
+        setupLiffTapToGreet(liffGreetingSpeech);
 
         if (splash && splash.style.display !== 'none') {
             setTimeout(() => {
                 splash.style.opacity = '0';
                 splash.style.transform = 'scale(1.04)';
                 splash.style.pointerEvents = 'none';
-                setTimeout(() => {
-                    splash.style.display = 'none';
-                    triggerGreetingOnce();
-                }, 550);
+                setTimeout(() => { splash.style.display = 'none'; }, 550);
             }, 450);
-        } else {
-            triggerGreetingOnce();
         }
         return;
     }
@@ -1600,7 +1588,7 @@ async function logQuestionToSheet(userQuery) {
     } catch (e) {}
 }
 
-// --- ระบบประมวลผลคำตอบ (Smart Local Engine v3.2) ---
+// --- ระบบประมวลผลคำตอบ (Smart Local Engine) ---
 
 function getResponse(userQuery) {
     if (!userQuery) return;
@@ -1721,7 +1709,7 @@ function processQuery(query) {
     getResponse(query);
 }
 
-// --- ระบบเสียง TTS (เว้นวรรคธรรมชาติ + เรท 1.08 ใน LIFF + อ่านต่อเนื่องไม่ตัดท่อน) ---
+// --- ระบบเสียง TTS (โหมด LIFF: ลองเสียงเครื่องมือก่อน -> สำรองด้วย ResponsiveVoice อัตโนมัติ) ---
 
 function cleanTextForSpeech(text) {
     return text
@@ -1763,6 +1751,148 @@ function cleanTextForSpeech(text) {
         .replace(/^[\s,]+|[\s,]+$/g, '');
 }
 
+// 🟢 ตัวสำรองในโหมด LIFF (ทำงานอัตโนมัติเฉพาะเครื่องที่เสียง Native ในเครื่องใช้ไม่ได้)
+function speakWithLiffResponsiveVoice(cleanText, finishSpeak, myGenId, isGreeting = false) {
+    if (myGenId !== window.speechGenerationId || window.isMuted) {
+        finishSpeak();
+        return;
+    }
+    if (typeof responsiveVoice !== 'undefined' && typeof responsiveVoice.speak === 'function') {
+        try {
+            const rvVoice = window.currentLang === 'th' ? 'Thai Female' : 'UK English Male';
+            if (!isGreeting) updateLottie('talking');
+            responsiveVoice.speak(cleanText, rvVoice, {
+                rate: 1.08,   // ✏️ ปรับความเร็วเสียงสำรอง ResponsiveVoice ที่นี่
+                pitch: 1.0,   // ✏️ ปรับระดับเสียงสำรองที่นี่
+                volume: 1.0,
+                onstart: () => {
+                    if (myGenId === window.speechGenerationId) {
+                        window.isBusy = true;
+                        updateLottie('talking');
+                    }
+                },
+                onend: finishSpeak,
+                onerror: finishSpeak
+            });
+        } catch (e) {
+            finishSpeak();
+        }
+    } else {
+        finishSpeak();
+    }
+}
+
+// 🟢 ตัวหลักในโหมด LIFF: ลองใช้เสียง TTS ของเครื่องมือถือก่อน (Google TTS / Apple Kanya)
+function speakWithLiffNativeTTS(cleanText, finishSpeak, myGenId, isGreeting = false) {
+    const hasNativeTTS = (
+        typeof window.speechSynthesis !== 'undefined' &&
+        window.speechSynthesis &&
+        typeof SpeechSynthesisUtterance !== 'undefined'
+    );
+
+    // หากเครื่องนี้ไม่มีระบบเสียงในตัว หรือเคยตรวจพบว่า LINE WebView บล็อกเสียงในเครื่อง -> ใช้ ResponsiveVoice ทันที
+    if (!hasNativeTTS || window.liffNativeTtsStatus === 'failed') {
+        speakWithLiffResponsiveVoice(cleanText, finishSpeak, myGenId, isGreeting);
+        return;
+    }
+
+    let voices = [];
+    try {
+        voices = window.speechSynthesis.getVoices() || [];
+    } catch (e) {
+        voices = [];
+    }
+
+    const isTh = (window.currentLang === 'th');
+    const targetLang = isTh ? 'th-TH' : 'en-US';
+    const langPrefix = isTh ? 'th' : 'en';
+
+    const matchLang = (v) => v && v.lang && v.lang.toLowerCase().replace('_', '-').startsWith(langPrefix);
+    const selectedVoice =
+        voices.find(v => matchLang(v) && /Niwat|Premwadee/i.test(v.name))         ||
+        voices.find(v => matchLang(v) && /Google/i.test(v.name))                  ||
+        voices.find(v => matchLang(v) && /Kanya|Narisa/i.test(v.name))            ||
+        voices.find(v => matchLang(v) && /Neural|Natural|Enhanced/i.test(v.name)) ||
+        voices.find(v => matchLang(v));
+
+    const msg = new SpeechSynthesisUtterance(cleanText);
+    msg.lang = targetLang;
+    if (selectedVoice) {
+        msg.voice = selectedVoice;
+        console.log(`%c[LIFF Native TTS] 🎙️ ${selectedVoice.name} (${selectedVoice.lang})`, "color: #00b894; font-weight: bold;");
+    }
+
+    msg.rate   = 1.05; // ✏️ ปรับความเร็วเสียงจากเครื่องมือถือที่นี่ (แนะนำ 1.00 - 1.10)
+    msg.pitch  = 1.0;  // ✏️ ปรับโทนเสียง สูง-ต่ำ ที่นี่ (1.0 = เสียงธรรมชาติ)
+    msg.volume = 1.0;
+
+    // เก็บอ้างอิงไว้กันเบราว์เซอร์มือถือเก็บขยะกลางประโยค
+    window._currentUtterance = msg;
+
+    let hasStarted = false;
+    let hasFallenBack = false;
+
+    const triggerFallback = () => {
+        if (hasFallenBack || hasStarted || myGenId !== window.speechGenerationId || window.isMuted) return;
+        hasFallenBack = true;
+        clearLiffNativeStartTimer();
+        window.liffNativeTtsStatus = 'failed';
+        safeCancelSpeechInternal();
+        window._currentUtterance = null;
+        console.warn("⚠️ [LIFF TTS] เสียงจากเครื่องไม่ตอบสนอง สลับไปใช้ ResponsiveVoice อัตโนมัติ");
+        speakWithLiffResponsiveVoice(cleanText, finishSpeak, myGenId, isGreeting);
+    };
+
+    msg.onstart = () => {
+        if (myGenId !== window.speechGenerationId) return;
+        hasStarted = true;
+        window.liffNativeTtsStatus = 'ok';
+        clearLiffNativeStartTimer();
+        window.isBusy = true;
+        updateLottie('talking');
+    };
+
+    msg.onend = () => {
+        clearLiffNativeStartTimer();
+        window._currentUtterance = null;
+        if (hasFallenBack || myGenId !== window.speechGenerationId) return;
+        finishSpeak();
+    };
+
+    msg.onerror = (e) => {
+        clearLiffNativeStartTimer();
+        window._currentUtterance = null;
+        if (myGenId !== window.speechGenerationId) return;
+        if (e && (e.error === 'canceled' || e.error === 'interrupted')) return;
+        if (!hasStarted) {
+            triggerFallback();
+        } else {
+            finishSpeak();
+        }
+    };
+
+    try {
+        window.speechSynthesis.speak(msg);
+
+        // ตัวจับเวลาตรวจเช็ก 1.2 วินาที: ถ้าเครื่องไม่ยอมพูดและไม่ได้กำลังพูดอยู่ -> สลับไป ResponsiveVoice ทันที
+        clearLiffNativeStartTimer();
+        window.liffNativeStartTimer = setTimeout(() => {
+            if (!hasStarted && myGenId === window.speechGenerationId) {
+                const isSpeakingNow = (typeof window.speechSynthesis !== 'undefined' && window.speechSynthesis && window.speechSynthesis.speaking);
+                if (!isSpeakingNow) {
+                    triggerFallback();
+                } else {
+                    hasStarted = true;
+                    window.liffNativeTtsStatus = 'ok';
+                    updateLottie('talking');
+                }
+            }
+        }, 1200);
+    } catch (err) {
+        triggerFallback();
+    }
+}
+
 function speak(text, callback = null, isGreeting = false, retryCount = 0) {
     if (!text || window.isMuted) {
         window.isBusy = false;
@@ -1776,8 +1906,7 @@ function speak(text, callback = null, isGreeting = false, retryCount = 0) {
 
     stopAllSpeech();
     forceStopAllMic();
-    // กรณี Auto-Greeting ในโหมด LIFF ไม่ล็อก isBusy ค้างเผื่อมือถือ (เช่น iOS) บล็อกเสียงอัตโนมัติ
-    window.isBusy = !(isLiffMode() && isGreeting);
+    window.isBusy = true;
 
     const myGenId = window.speechGenerationId;
     const cleanText = cleanTextForSpeech(text);
@@ -1789,36 +1918,13 @@ function speak(text, callback = null, isGreeting = false, retryCount = 0) {
         if (callback) callback();
     };
 
-    // โหมด LINE LIFF: อ่านข้อความต่อเนื่องรวดเดียว โทนเสียงเดียวกันทั้งหมด ความเร็ว 1.08
+    // 🟢 โหมด LINE LIFF: ใช้เสียงจากเครื่องมือถือก่อน แล้วสำรองด้วย ResponsiveVoice อัตโนมัติ
     if (isLiffMode()) {
-        if (typeof responsiveVoice !== 'undefined' && typeof responsiveVoice.speak === 'function') {
-            try {
-                const rvVoice = window.currentLang === 'th' ? 'Thai Female' : 'UK English Male';
-                // ถ้าเป็นเสียงทักทายอัตโนมัติ รอให้ onstart ทำงานจริงก่อนค่อยขยับปาก (กันปากขยับค้างบน iOS ที่บล็อกเสียง)
-                if (!isGreeting) updateLottie('talking');
-                responsiveVoice.speak(cleanText, rvVoice, {
-                    rate: 1.08,
-                    pitch: 1.0,
-                    volume: 1.0,
-                    onstart: () => {
-                        if (myGenId === window.speechGenerationId) {
-                            window.isBusy = true;
-                            updateLottie('talking');
-                        }
-                    },
-                    onend: finishSpeak,
-                    onerror: finishSpeak
-                });
-            } catch (e) {
-                finishSpeak();
-            }
-        } else {
-            finishSpeak();
-        }
+        speakWithLiffNativeTTS(cleanText, finishSpeak, myGenId, isGreeting);
         return;
     }
 
-    // โหมดปกติ (ตู้คีออสก์ / เบราว์เซอร์ปกติ): ใช้ speechSynthesis เดิมทั้งหมด ไม่แตะ ResponsiveVoice
+    // 🟢 โหมดปกติ (ตู้คีออสก์ / เบราว์เซอร์ปกติ): ใช้ speechSynthesis เดิมทั้งหมด ไม่แตะ ResponsiveVoice
     const hasNativeTTS = (typeof window.speechSynthesis !== 'undefined' && window.speechSynthesis && typeof SpeechSynthesisUtterance !== 'undefined');
     if (!hasNativeTTS) {
         finishSpeak();
@@ -1858,11 +1964,14 @@ function speak(text, callback = null, isGreeting = false, retryCount = 0) {
     msg.pitch  = 1.1;
     msg.volume = 1.0;
 
+    window._currentUtterance = msg;
+
     msg.onstart = () => {
         if (myGenId === window.speechGenerationId) updateLottie('talking');
     };
 
     msg.onend = () => {
+        window._currentUtterance = null;
         finishSpeak();
         if (myGenId !== window.speechGenerationId) return;
 
@@ -1890,17 +1999,23 @@ function speak(text, callback = null, isGreeting = false, retryCount = 0) {
         }, 1000);
     };
 
-    msg.onerror = () => { finishSpeak(); };
+    msg.onerror = () => {
+        window._currentUtterance = null;
+        finishSpeak();
+    };
 
     try {
         window.speechSynthesis.speak(msg);
     } catch (e) {
+        window._currentUtterance = null;
         finishSpeak();
     }
 }
 
 function stopAllSpeech() {
     window.speechGenerationId = (window.speechGenerationId || 0) + 1;
+    clearLiffNativeStartTimer();
+    window._currentUtterance = null;
 
     if (window.audioEndTimer) {
         clearTimeout(window.audioEndTimer);
@@ -2139,6 +2254,7 @@ window.addEventListener('beforeunload', () => { stopAllSpeech(); forceStopAllMic
 
 document.addEventListener('DOMContentLoaded', initDatabase);
 
+// 🟢 ใช้ addEventListener เพื่อไม่ให้ไปเขียนทับตัวรับเสียงของ ResponsiveVoice
 if (typeof speechSynthesis !== 'undefined' && typeof speechSynthesis.addEventListener === 'function') {
     speechSynthesis.addEventListener('voiceschanged', () => {
         const voices = speechSynthesis.getVoices();
