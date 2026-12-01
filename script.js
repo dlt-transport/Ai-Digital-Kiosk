@@ -17,9 +17,9 @@ function isLiffMode() {
 // - 'responsive_only' = ใช้เสียง ResponsiveVoice (โทนตอนตอบคำถามในคลิป) ทั้งตอนแนะนำตัวและตอบคำถาม
 // =========================================================================
 const LIFF_TTS_MODE          = 'responsive_only';
-const LIFF_NATIVE_TTS_RATE   = 1.1;  // ✏️ ความเร็วเสียงจากเครื่องมือถือ (1.0 = ปกติ, 1.2 = กระชับ)
+const LIFF_NATIVE_TTS_RATE   = 1.2;  // ✏️ ความเร็วเสียงจากเครื่องมือถือ (1.0 = ปกติ, 1.2 = กระชับ)
 const LIFF_NATIVE_TTS_PITCH  = 0.8;  // ✏️ ระดับเสียง สูง-ต่ำ
-const LIFF_FALLBACK_RV_RATE  = 1.0; // ✏️ ความเร็วเสียง ResponsiveVoice (กระชับ)
+const LIFF_FALLBACK_RV_RATE  = 1.2; // ✏️ ความเร็วเสียง ResponsiveVoice (กระชับ)
 const LIFF_FALLBACK_RV_PITCH = 1.0;  // ✏️ ระดับเสียง ResponsiveVoice
 
 window.speechGenerationId = 0;
