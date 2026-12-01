@@ -331,6 +331,7 @@
       display: flex;
       justify-content: center;
       align-items: center;
+      padding-top: 18px; /* 🟢 เพิ่มระยะเผื่อด้านบน กันหัวพร็อพและจังหวะเด้งโดนขอบบนตัด */
       margin-bottom: 1.5dvh;
       flex-shrink: 0;
     }
@@ -356,22 +357,23 @@
       pointer-events: none;
       object-fit: contain;
       display: none;
+      width: auto;       /* 🟢 ให้สัดส่วนภาพย่อ-ขยายสมดุล ไม่บิดเบี้ยว */
+      height: auto;
+      max-height: 100%;  /* 🟢 ล็อกความสูงพร็อพไม่ให้สูงเกินวงกลมน้องนำทาง */
       will-change: transform, filter;
     }
     .festival-prop-right {
       left: calc(100% + clamp(14px, 2.5vw, 28px));
       right: auto;
       bottom: 2px;
-      width: clamp(75px, 15vw, 140px);
-      height: auto;
+      max-width: clamp(75px, 15vw, 140px);
       z-index: 4;
     }
     .festival-prop-left {
       right: calc(100% + clamp(14px, 2.5vw, 28px));
       left: auto;
       bottom: 2px;
-      width: clamp(70px, 14vw, 130px);
-      height: auto;
+      max-width: clamp(70px, 14vw, 130px);
       z-index: 3;
       animation-delay: -1.7s !important;
     }
@@ -424,8 +426,8 @@
       50% { transform: translateY(-9px) scale(1.05); }
     }
     @media (max-width: 480px) {
-      .festival-prop-right { left: calc(100% + 10px); right: auto; width: 76px; }
-      .festival-prop-left  { right: calc(100% + 10px); left: auto; width: 68px; }
+      .festival-prop-right { left: calc(100% + 10px); right: auto; max-width: 76px; }
+      .festival-prop-left  { right: calc(100% + 10px); left: auto; max-width: 68px; }
     }
 
     /* ========================================================= */
@@ -752,7 +754,7 @@
   </div>
 
   <script src="https://code.responsivevoice.org/responsivevoice.js"></script>
-  <script src="script.js?v=3.1"></script>
+  <script src="script.js?v=3.2"></script>
 
   <script>
     function safeCancelSpeech() {
