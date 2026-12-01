@@ -1,5 +1,5 @@
 /**
- * 🚀 สมองกลน้องนำทาง - Ultimate Hybrid Version (v3.1 Smart Local Engine + LIFF First Greeting)
+ * 🚀 สมองกลน้องนำทาง - Ultimate Hybrid Version (v3.2 Smart Local Engine + LIFF First Greeting)
  * + [KIOSK] คงโครงสร้างและฟีเจอร์ฝั่งตู้คีออสก์เดิมครบ 100% (Face-API, WAV/MP3, WakeWord, คัดกรองใบขับขี่, คิว, ฟอร์ม)
  * + [LIFF] โหมดถาม-ตอบล้วน + ทักทายครั้งแรกเมื่อเปิดหน้าเว็บ + เสียงอ่านโทนเดียว (เรท 1.08) + ขยายเวลารอไมค์
  * + [SMART] Smart Local Engine (ฟรี 100% ไม่ใช้ AI API ภายนอก): แก้คำเพี้ยน STT, กันสับสนเจตนา,
@@ -164,7 +164,7 @@ function rememberFace(descriptor) {
 }
 
 // =========================================================================
-// 🧠 SMART LOCAL QA ENGINE (v3.1 — ทำงานฝั่ง Client 100% ฟรีตลอดไป)
+// 🧠 SMART LOCAL QA ENGINE (v3.2 — ทำงานฝั่ง Client 100% ฟรีตลอดไป)
 // =========================================================================
 
 const SMART_SYNONYM_RULES = [
@@ -1600,7 +1600,7 @@ async function logQuestionToSheet(userQuery) {
     } catch (e) {}
 }
 
-// --- ระบบประมวลผลคำตอบ (Smart Local Engine v3.1) ---
+// --- ระบบประมวลผลคำตอบ (Smart Local Engine v3.2) ---
 
 function getResponse(userQuery) {
     if (!userQuery) return;
