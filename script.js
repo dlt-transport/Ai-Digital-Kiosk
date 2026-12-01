@@ -871,15 +871,51 @@ function renderLiffWelcomeCard(mainMsg, hintMsg) {
     `;
 }
 
+// 🟢 รอให้ ResponsiveVoice และรายชื่อเสียงภาษาไทยของเครื่องพร้อมก่อนค่อยพูดทักทาย
+function waitForLiffVoiceReady(onReady, maxWaitMs = 3000) {
+    const startTime = Date.now();
+    const targetPrefix = (window.currentLang === 'th') ? /^th/i : /^en/i;
+
+    const check = () => {
+        if (!isLiffMode() || window.hasLiffGreeted || !isAtHome || window.isMuted || window.isListening) return;
+
+        const rvExists = (typeof responsiveVoice !== 'undefined' && typeof responsiveVoice.speak === 'function');
+        const rvReady = rvExists && (typeof responsiveVoice.isReady !== 'function' || responsiveVoice.isReady());
+
+        let systemVoiceLoaded = true;
+        if (typeof window.speechSynthesis !== 'undefined' && window.speechSynthesis && typeof window.speechSynthesis.getVoices === 'function') {
+            const voices = window.speechSynthesis.getVoices() || [];
+            systemVoiceLoaded = voices.some(v => v.lang && targetPrefix.test(v.lang));
+        }
+
+        if (rvReady && systemVoiceLoaded) {
+            // เผื่อเวลา 200ms ให้ ResponsiveVoice อัปเดตรายชื่อเสียงในเครื่องให้ตรงกับตอนอ่านคำตอบ
+            setTimeout(onReady, 200);
+            return;
+        }
+
+        if (Date.now() - startTime >= maxWaitMs) {
+            if (rvExists) onReady();
+            return;
+        }
+        setTimeout(check, 150);
+    };
+    check();
+}
+
 function playLiffFirstGreeting(msg) {
     if (!isLiffMode() || window.hasLiffGreeted) return;
-    // หากผู้ใช้กดเลือกคำถาม กดไมค์ หรือปิดเสียงไปแล้วก่อนโหลดเสร็จ ไม่ต้องพูดแทรก
     if (!isAtHome || window.isMuted || window.isBusy || window.isListening) return;
 
-    window.hasLiffGreeted = true;
-    speak(msg, () => {
-        window.isBusy = false;
-    }, true);
+    waitForLiffVoiceReady(() => {
+        if (!isLiffMode() || window.hasLiffGreeted) return;
+        if (!isAtHome || window.isMuted || window.isBusy || window.isListening) return;
+
+        window.hasLiffGreeted = true;
+        speak(msg, () => {
+            window.isBusy = false;
+        }, true);
+    }, 3000);
 }
 
 function completeLoading() {
@@ -895,22 +931,26 @@ function completeLoading() {
         window.allowWakeWord = false;
 
         const isTh = window.currentLang === 'th';
-        const liffGreetingText = isTh
+        const liffGreetingDisplay = isTh
             ? "น้องนำทางสวัสดีครับ มีข้อสงสัยตรงไหน สอบถามน้องนำทางได้เลยนะครับ"
             : "Hello! I am Nong Namtang. Feel free to ask me anything about transport services.";
+        // 🟢 ใส่จังหวะเว้นวรรคเฉพาะตอนอ่านออกเสียง เพื่อให้สำเนียงและโทนเสียงเหมือนตอนอ่านคำตอบ
+        const liffGreetingSpeech = isTh
+            ? "น้องนำทาง, สวัสดีครับ, มีข้อสงสัยตรงไหน, สอบถามน้องนำทางได้เลยนะครับ"
+            : liffGreetingDisplay;
         const liffHintText = isTh
             ? "แตะคำถามที่พบบ่อยด้านล่าง พิมพ์คำถาม หรือกดปุ่มไมค์เพื่อสอบถามได้เลยครับ"
             : "Tap a FAQ below, type your question, or press the mic button to speak.";
 
         if (isAtHome) {
-            renderLiffWelcomeCard(liffGreetingText, liffHintText);
+            renderLiffWelcomeCard(liffGreetingDisplay, liffHintText);
         }
         renderFAQButtons();
         if (typeof applyFestivalThemeFromSheet === 'function') applyFestivalThemeFromSheet();
         initSpeechRecognition();
 
         const triggerGreetingOnce = () => {
-            setTimeout(() => playLiffFirstGreeting(liffGreetingText), 250);
+            playLiffFirstGreeting(liffGreetingSpeech);
         };
 
         if (splash && splash.style.display !== 'none') {
@@ -2099,11 +2139,11 @@ window.addEventListener('beforeunload', () => { stopAllSpeech(); forceStopAllMic
 
 document.addEventListener('DOMContentLoaded', initDatabase);
 
-if (typeof speechSynthesis !== 'undefined' && speechSynthesis.onvoiceschanged !== undefined) {
-    speechSynthesis.onvoiceschanged = () => {
+if (typeof speechSynthesis !== 'undefined' && typeof speechSynthesis.addEventListener === 'function') {
+    speechSynthesis.addEventListener('voiceschanged', () => {
         const voices = speechSynthesis.getVoices();
         console.log(`%c[System] 🎤 TTS Voices Loaded: ${voices.length} voices available.`, "color: #fdcb6e; font-weight: bold;");
-    };
+    });
 }
 
 // --- Feedback ---
