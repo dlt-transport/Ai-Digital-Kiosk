@@ -814,8 +814,13 @@
     function handleKeyPress(e) { if (e.key === 'Enter') handleManualInput(); }
 
     async function processQuery(query) {
-      safeCancelSpeech();
-      document.getElementById('response-text').innerText = (window.currentLang === 'th') ? "กำลังค้นหา..." : "Searching...";
+      if (typeof unlockMobileAudio === 'function') unlockMobileAudio();
+      if (typeof stopAllSpeech === 'function') stopAllSpeech();
+      else safeCancelSpeech();
+      const inputField = document.getElementById('userInput');
+      if (inputField) inputField.value = '';
+      const respBox = document.getElementById('response-text');
+      if (respBox) respBox.innerText = (window.currentLang === 'th') ? "กำลังค้นหา..." : "Searching...";
       if (typeof getResponse === "function") await getResponse(query);
     }
 
