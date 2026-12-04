@@ -2021,7 +2021,7 @@ function getResponse(userQuery) {
     const isRenew = query.includes("ต่อ") || query.includes("renew");
 
     // ฝั่งตู้คีออสก์: ดักถามเฉพาะกรณีถามกว้างๆ ไม่ไปดักคำถามเฉพาะทาง (รถบรรทุก, 2 ปี, วันเวลา, จองคิว ฯลฯ)
-    const hasSpecificRenewDetail = /(ชั่วคราว|2\s*ปี|5\s*ปี|รถบรรทุก|สาธารณะ|ท\.?\s*[1-4]|บ\.?\s*[1-4]|วันไหน|กี่โมง|เปิดรับ|จองคิว|กี่บาท|ค่าธรรมเนียม|อบรม|หมดอายุ|ขาดเกิน|temporary|2\s*year|5\s*year|truck|public)/i.test(query);
+    const hasSpecificRenewDetail = /(ชั่วคราว|2\s*ปี|5\s*ปี|ทุกประเภท|ขนส่ง|รถบรรทุก|สาธารณะ|ท\.?\s*[1-4]|บ\.?\s*[1-4]|วันไหน|กี่โมง|เปิดรับ|จองคิว|กี่บาท|ค่าธรรมเนียม|อบรม|หมดอายุ|ขาดเกิน|temporary|2\s*year|5\s*year|truck|public)/i.test(query);
     if (!isLiffMode() && isLicense && isRenew && !hasSpecificRenewDetail) {
         forceStopAllMic();
         const askMsg = (window.currentLang === 'th') ? "ใบขับขี่ของท่านเป็นแบบชั่วคราว หรือแบบ 5 ปีครับ?" : "Is it Temporary or 5-year?";
