@@ -1,5 +1,5 @@
 /**
- * 🚀 สมองกลน้องนำทาง - Ultimate Hybrid Version (v5.3 Sandbox Smart Intelligence)
+ * 🚀 สมองกลน้องนำทาง - Ultimate Hybrid Version (v5.4 Sandbox Smart Intelligence)
  * + [KIOSK-PC] คงโครงสร้างและฟีเจอร์ฝั่งตู้คีออสก์ Windows เดิมครบ 100% (Face-API, WAV/MP3, WakeWord, คัดกรองใบขับขี่, คิว, ฟอร์ม, แปลการ์ด TH/EN)
  * + [MOBILE/TABLET & LIFF] ใช้เสียง ResponsiveVoice โทนเดียวทั้งทักทายและตอบคำถาม (แก้ปัญหาแท็บเล็ตไม่อ่านเสียง),
  *                          แยกความเร็วทักทายกับตอบคำถาม, อ่านต่อเนื่องเป็นก้อนเดียว และตัดคำว่า "ข้อ" ออกแล้ว
@@ -2153,9 +2153,7 @@ function selectLicenseExpiry(type, period) {
 }
 
 function showLicenseChecklist(type, period, expiry) {
-    sendGeccLog('NONG_NAMTANG', 'KIOSK', 'LICENSE_CHECK', `${type} (${expiry})`, 'BUTTON', 'SUCCESS'); // ⬅️ เพิ่มบรรทัดนี้
-    const isThai = window.currentLang === 'th';
-    const displayType = formatLicenseTypeByLang(type, isThai);
+    sendGeccLog('NONG_NAMTANG', 'KIOSK', 'LICENSE_CHECK', `${type} (${expiry})`, 'BUTTON', 'SUCCESS');
     const isThai = window.currentLang === 'th';
     const displayType = formatLicenseTypeByLang(type, isThai);
 
@@ -2261,10 +2259,9 @@ function getResponse(userQuery) {
     }
 
     lastAskedQuestion = userQuery;
-    const currentInputMethod = window._lastInputMethod || 'TEXT'; // ⬅️ เพิ่ม 3 บรรทัดนี้
+    const currentInputMethod = window._lastInputMethod || 'TEXT';
     window._lastInputMethod = 'TEXT';
     const currentChannel = isLiffMode() ? 'LINE_LIFF' : 'KIOSK';
-    window._lastMatchMeta = null;
     window._lastMatchMeta = null;
     const fbContainer = document.getElementById('feedback-container');
     if (fbContainer) fbContainer.innerHTML = "";
@@ -2861,9 +2858,11 @@ function renderOptionButtons(options) {
             unlockMobileAudio();
             stopAllSpeech();
             window.isBusy = false;
-            window._lastInputMethod = 'BUTTON'; // ⬅️ เพิ่มบรรทัดนี้
             if (opt.action) opt.action();
-            else if (opt.s_th) getResponse(window.currentLang === 'th' ? opt.s_th : opt.s_en);
+            else if (opt.s_th) {
+                window._lastInputMethod = 'BUTTON';
+                getResponse(window.currentLang === 'th' ? opt.s_th : opt.s_en);
+            }
         };
         container.appendChild(btn);
     });
