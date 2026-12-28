@@ -1,5 +1,5 @@
 /**
- * 🚀 สมองกลน้องนำทาง - Ultimate Hybrid Version (v5.2 Sandbox Smart Intelligence)
+ * 🚀 สมองกลน้องนำทาง - Ultimate Hybrid Version (v5.3 Sandbox Smart Intelligence)
  * + [KIOSK-PC] คงโครงสร้างและฟีเจอร์ฝั่งตู้คีออสก์ Windows เดิมครบ 100% (Face-API, WAV/MP3, WakeWord, คัดกรองใบขับขี่, คิว, ฟอร์ม, แปลการ์ด TH/EN)
  * + [MOBILE/TABLET & LIFF] ใช้เสียง ResponsiveVoice โทนเดียวทั้งทักทายและตอบคำถาม (แก้ปัญหาแท็บเล็ตไม่อ่านเสียง),
  *                          แยกความเร็วทักทายกับตอบคำถาม, อ่านต่อเนื่องเป็นก้อนเดียว และตัดคำว่า "ข้อ" ออกแล้ว
@@ -199,6 +199,26 @@ const FACE_MATCH_THRESHOLD = 0.45;
 
 let isAtHome = true;
 const GAS_URL = "https://script.google.com/macros/s/AKfycbycksNLQnAvB6k0VKGoffG2imIfeYATcZRqztcKzYC274UpOVQtBmYnMI-SBAXiI_0deQ/exec";
+
+const GECC_LOG_URL = "https://script.google.com/macros/s/AKfycbyALfhcNgQmeUwZBphWGV_G0ug6iGkRA5zeVeULqIXeJ8a36ywe60wAvEGHpCmFbl779w/exec";
+window._lastInputMethod = 'TEXT';
+
+function sendGeccLog(system, channel, serviceType, subDetail = '', inputMethod = 'AUTO', status = 'SUCCESS') {
+    if (!GECC_LOG_URL) return;
+    try {
+        const params = new URLSearchParams({
+            action: 'log',
+            system: system,
+            channel: channel,
+            serviceType: serviceType,
+            subDetail: String(subDetail || '').slice(0, 120),
+            lang: (window.currentLang || 'th').toUpperCase(),
+            inputMethod: inputMethod,
+            status: status
+        });
+        fetch(`${GECC_LOG_URL}?${params.toString()}`, { mode: 'no-cors', keepalive: true }).catch(() => {});
+    } catch (e) {}
+}
 
 let idleTimer = null;
 let speechSafetyTimeout = null;
@@ -617,6 +637,7 @@ function pickSmartAltSuggestion() {
     unlockMobileAudio();
     stopAllSpeech();
     window.isBusy = false;
+    window._lastInputMethod = 'BUTTON'; // ⬅️ เพิ่มบรรทัดนี้
     getResponse(q);
 }
 
@@ -624,6 +645,7 @@ function askQuickFollowUp(q) {
     unlockMobileAudio();
     stopAllSpeech();
     window.isBusy = false;
+    window._lastInputMethod = 'BUTTON'; // ⬅️ เพิ่มบรรทัดนี้
     getResponse(q);
 }
 
@@ -673,6 +695,7 @@ function pickSmartSuggestion(index) {
     unlockMobileAudio();
     stopAllSpeech();
     window.isBusy = false;
+    window._lastInputMethod = 'BUTTON'; // ⬅️ เพิ่มบรรทัดนี้
     getResponse(query);
 }
 
@@ -1260,6 +1283,7 @@ function initSpeechRecognition(forceNew = false) {
             if (inputField) inputField.value = '';
             updateMicUI(false);
             try { window.recognition.stop(); } catch (err) {}
+            window._lastInputMethod = 'VOICE'; // ⬅️ เพิ่มบรรทัดนี้
             processQuery(finalTranscript.trim());
             return;
         }
@@ -1274,6 +1298,7 @@ function initSpeechRecognition(forceNew = false) {
                 if (inputField) inputField.value = '';
                 updateMicUI(false);
                 try { window.recognition.stop(); } catch (err) {}
+                window._lastInputMethod = 'VOICE'; // ⬅️ เพิ่มบรรทัดนี้
                 processQuery(query);
             }, pauseWaitMs);
         }
@@ -2128,6 +2153,9 @@ function selectLicenseExpiry(type, period) {
 }
 
 function showLicenseChecklist(type, period, expiry) {
+    sendGeccLog('NONG_NAMTANG', 'KIOSK', 'LICENSE_CHECK', `${type} (${expiry})`, 'BUTTON', 'SUCCESS'); // ⬅️ เพิ่มบรรทัดนี้
+    const isThai = window.currentLang === 'th';
+    const displayType = formatLicenseTypeByLang(type, isThai);
     const isThai = window.currentLang === 'th';
     const displayType = formatLicenseTypeByLang(type, isThai);
 
@@ -2233,6 +2261,10 @@ function getResponse(userQuery) {
     }
 
     lastAskedQuestion = userQuery;
+    const currentInputMethod = window._lastInputMethod || 'TEXT'; // ⬅️ เพิ่ม 3 บรรทัดนี้
+    window._lastInputMethod = 'TEXT';
+    const currentChannel = isLiffMode() ? 'LINE_LIFF' : 'KIOSK';
+    window._lastMatchMeta = null;
     window._lastMatchMeta = null;
     const fbContainer = document.getElementById('feedback-container');
     if (fbContainer) fbContainer.innerHTML = "";
@@ -2298,6 +2330,7 @@ function getResponse(userQuery) {
                 isFollowUp: !!result.isFollowUp,
                 hasTopicEntity: !!result.hasTopicEntity
             };
+            sendGeccLog('NONG_NAMTANG', currentChannel, 'QA_AI', result.label || 'MATCH', currentInputMethod, 'SUCCESS'); // ⬅️ เพิ่มบรรทัดนี้
 
             if (result.focused) {
                 renderFocusedResponseCard(result.focused, result.answer, result.subIntent, result.label, result.altSuggestion);
@@ -2315,6 +2348,8 @@ function getResponse(userQuery) {
             });
             return;
         }
+
+        sendGeccLog('NONG_NAMTANG', currentChannel, 'QA_AI', userQuery, currentInputMethod, 'NO_MATCH'); // ⬅️ เพิ่มบรรทัดนี้
 
         const noDataMsg = window.currentLang === 'th'
             ? "ขออภัยครับ น้องหาข้อมูลไม่พบ ลองพิมพ์สั้นลงหรือเลือกจากคำถามที่พบบ่อยด้านล่างนะครับ"
@@ -2334,6 +2369,7 @@ function getResponse(userQuery) {
         }
     } catch (err) {
         console.error("Error in getResponse:", err);
+        sendGeccLog('NONG_NAMTANG', currentChannel, 'QA_AI', err.message || 'JS_ERROR', currentInputMethod, 'ERROR'); // ⬅️ เพิ่มบรรทัดนี้
         window.isBusy = false;
         updateLottie('idle');
     }
@@ -2795,6 +2831,7 @@ function renderFAQButtons() {
                 unlockMobileAudio();
                 stopAllSpeech();
                 window.isBusy = false;
+                window._lastInputMethod = 'BUTTON'; // ⬅️ เพิ่มบรรทัดนี้
                 getResponse(qText);
             };
             container.appendChild(btn);
@@ -2824,6 +2861,7 @@ function renderOptionButtons(options) {
             unlockMobileAudio();
             stopAllSpeech();
             window.isBusy = false;
+            window._lastInputMethod = 'BUTTON'; // ⬅️ เพิ่มบรรทัดนี้
             if (opt.action) opt.action();
             else if (opt.s_th) getResponse(window.currentLang === 'th' ? opt.s_th : opt.s_en);
         };
