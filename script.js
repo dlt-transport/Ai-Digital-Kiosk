@@ -1,5 +1,5 @@
 /**
- * 🚀 สมองกลน้องนำทาง - Ultimate Hybrid Version (v5.4 Sandbox Smart Intelligence)
+ * 🚀 สมองกลน้องนำทาง - Ultimate Hybrid Version (v5.5 Sandbox Smart Intelligence)
  * + [KIOSK-PC] คงโครงสร้างและฟีเจอร์ฝั่งตู้คีออสก์ Windows เดิมครบ 100% (Face-API, WAV/MP3, WakeWord, คัดกรองใบขับขี่, คิว, ฟอร์ม, แปลการ์ด TH/EN)
  * + [MOBILE/TABLET & LIFF] ใช้เสียง ResponsiveVoice โทนเดียวทั้งทักทายและตอบคำถาม (แก้ปัญหาแท็บเล็ตไม่อ่านเสียง),
  *                          แยกความเร็วทักทายกับตอบคำถาม, อ่านต่อเนื่องเป็นก้อนเดียว และตัดคำว่า "ข้อ" ออกแล้ว
@@ -201,17 +201,31 @@ let isAtHome = true;
 const GAS_URL = "https://script.google.com/macros/s/AKfycbycksNLQnAvB6k0VKGoffG2imIfeYATcZRqztcKzYC274UpOVQtBmYnMI-SBAXiI_0deQ/exec";
 
 const GECC_LOG_URL = "https://script.google.com/macros/s/AKfycbyALfhcNgQmeUwZBphWGV_G0ug6iGkRA5zeVeULqIXeJ8a36ywe60wAvEGHpCmFbl779w/exec";
+const OFFICE_CODE = 'PHAYAK'; // 🟢 พยัคฆภูมิพิสัยใช้ 'PHAYAK' | ถ้านำไปใช้ฝั่งด่านซ้ายเปลี่ยนบรรทัดนี้เป็น 'DANSAI'
 window._lastInputMethod = 'TEXT';
+window._geccLogCooldown = {};
 
-function sendGeccLog(system, channel, serviceType, subDetail = '', inputMethod = 'AUTO', status = 'SUCCESS') {
+function sendGeccLog(system, channel, serviceType, subDetail = '', inputMethod = 'AUTO', status = 'SUCCESS', officeOverride = '') {
     if (!GECC_LOG_URL) return;
     try {
+        const cleanDetail = String(subDetail || '').slice(0, 120);
+        const targetOffice = officeOverride || OFFICE_CODE || 'PHAYAK';
+        const dedupKey = `${targetOffice}|${system}|${channel}|${serviceType}|${cleanDetail}`;
+        const now = Date.now();
+
+        // 🛑 กันกดปุ่มเดิมซ้ำถี่ ๆ ภายใน 10 วินาที (ไม่บล็อกกรณี ERROR)
+        if (status !== 'ERROR' && window._geccLogCooldown[dedupKey] && (now - window._geccLogCooldown[dedupKey]) < 10000) {
+            return;
+        }
+        window._geccLogCooldown[dedupKey] = now;
+
         const params = new URLSearchParams({
             action: 'log',
+            office: targetOffice,
             system: system,
             channel: channel,
             serviceType: serviceType,
-            subDetail: String(subDetail || '').slice(0, 120),
+            subDetail: cleanDetail,
             lang: (window.currentLang || 'th').toUpperCase(),
             inputMethod: inputMethod,
             status: status
