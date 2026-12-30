@@ -1,5 +1,5 @@
 /**
- * 🚀 สมองกลน้องนำทาง - Ultimate Hybrid Version (v5.9 Sandbox Smart Intelligence)
+ * 🚀 สมองกลน้องนำทาง - Ultimate Hybrid Version (v6.0 Sandbox Smart Intelligence)
  * + [KIOSK-PC] คงโครงสร้างและฟีเจอร์ฝั่งตู้คีออสก์ Windows เดิมครบ 100% (Face-API, WAV/MP3, WakeWord, คัดกรองใบขับขี่, คิว, ฟอร์ม, แปลการ์ด TH/EN)
  * + [MOBILE/TABLET & LIFF] ใช้เสียง ResponsiveVoice โทนเดียวทั้งทักทายและตอบคำถาม (แก้ปัญหาแท็บเล็ตไม่อ่านเสียง),
  *                          แยกความเร็วทักทายกับตอบคำถาม, อ่านต่อเนื่องเป็นก้อนเดียว และตัดคำว่า "ข้อ" ออกแล้ว
@@ -128,12 +128,13 @@ function unlockMobileAudio() {
     } catch (e) {}
 }
 
-const DB_CACHE_KEY = 'nongnamtang_db_cache_v4';
+const DB_CACHE_KEY = 'nongnamtang_db_cache_v5';
 
 function loadDatabaseFromCache() {
     try {
         localStorage.removeItem('nongnamtang_db_cache_v1');
         localStorage.removeItem('nongnamtang_db_cache_v2');
+        localStorage.removeItem('nongnamtang_db_cache_v3');
         localStorage.removeItem('nongnamtang_db_cache_v4');
         const raw = localStorage.getItem(DB_CACHE_KEY);
         if (!raw) return null;
@@ -301,11 +302,15 @@ const SMART_SYNONYM_RULES = [
     [/ม\.?\s*(79|89)/gi, 'ม.$1'],
     [/เฮ็ดใบขับขี่/gi, 'ทำใบขับขี่'],
     [/รถเครื่อง|มอไซค์|มอไซ|มอเตอร์ไซค์|มอเตอร์ไซ|จยย\.?/gi, 'รถจักรยานยนต์'],
-    [/ป้ายเฮี่ย|ป้ายหล่น/gi, 'แผ่นป้ายทะเบียนสูญหาย'],
+    [/ป้ายเฮี่ย|ป้ายหล่น|ป้ายทะเบียนหาย/gi, 'แผ่นป้ายทะเบียนสูญหาย'],
     [/พรบ\.?|พ\.ร\.บ\.?/gi, 'พ.ร.บ.'],
     [/เล่มรถ|เล่มทะเบียน|เล่มเขียว|เล่มฟ้า|สมุดทะเบียน/gi, 'สมุดคู่มือ'],
     [/แผ่นป้ายทะเบียน|ป้ายทะเบียน/gi, 'แผ่นป้ายทะเบียน'],
-    [/แจ้งจอด|ไม่ใช้รถ/gi, 'แจ้งเลิกใช้รถ'],
+    [/ต่อป้ายวงกลม|ต่อป้ายสี่เหลี่ยม|ต่อทะเบียน|ต่อภาษีรถประจำปี/gi, 'ต่อภาษี'],
+    [/แจ้งจอด|จอดไว้ไม่ได้ใช้|ไม่ใช้รถ/gi, 'แจ้งเลิกใช้รถ'],
+    [/โอนมรดก|เจ้าของรถเสียชีวิต|เจ้าของเสียชีวิต|เจ้าของตาย/gi, 'โอนรถ มรดก'],
+    [/ขาดต่อภาษี|ขาดต่อ/gi, 'ขาดอายุ'],
+    [/ตรวจ\s*ตรอ\.?|เข้า\s*ตรอ\.?/gi, 'ตรวจสภาพรถ ตรอ.'],
     [/(ไม่)?(?:ชำระภาษี|เสียภาษี|จ่ายภาษี)/gi, (match, neg) => neg ? match : 'ต่อภาษี'],
     [/ทำหาย|หล่นหาย|หาย/gi, 'สูญหาย'],
     [/ขาด|พัง|หัก|ลอก|ลบเลือน/gi, 'ชำรุด'],
@@ -324,9 +329,9 @@ const SMART_FILLERS = [
 ];
 
 const SMART_DOMAIN_CONCEPTS = [
-    'ใบขับขี่', 'ใบอนุญาตขับรถ', 'ชั่วคราว', '2 ปี', '5 ปี', 'ชำรุด', 'สูญหาย',
+    'ใบขับขี่', 'ใบอนุญาตขับรถ', 'ชั่วคราว', 'ตลอดชีพ', '2 ปี', '5 ปี', 'ชำรุด', 'สูญหาย',
     'รถบรรทุก', 'ขนส่ง', 'ส่วนบุคคล', 'ทุกประเภท', 'สาธารณะ', 'ท1', 'ท2', 'ท3', 'ท4', 'บ.1', 'บ.2', 'บ.3', 'บ.4',
-    'ต่อภาษี', 'ภาษี', 'ออนไลน์', 'พ.ร.บ.', 'โอนรถ', 'โอนกรรมสิทธิ์', 'โอน',
+    'ต่อภาษี', 'ภาษี', 'ออนไลน์', 'พ.ร.บ.', 'ตรอ.', 'ตรวจสภาพรถ', 'โอนรถ', 'โอนกรรมสิทธิ์', 'โอน', 'มรดก',
     'เสริมหลังคา', 'เสริมกระบะข้าง', 'เสริมคอก', 'แก้ไขลักษณะ', 'หลังคา', 'กระบะ',
     'แผ่นป้ายทะเบียน', 'สมุดคู่มือ', 'เปลี่ยนสี', 'เสริมแหนบ', 'เปลี่ยนเพลา', 'โหลดเตี้ย', 'ยกสูง',
     'เปลี่ยนเครื่อง', 'เชื้อเพลิง', 'แก๊ส', 'ม.79', 'ม.89', 'เลิกใช้รถ', 'ไม่เสียภาษี', 'ย้ายรถ', 'บอกเลิกสัญญา', 'ยกเลิกการจดทะเบียน',
@@ -392,7 +397,6 @@ function detectNegationAndCondition(rawQ) {
     const q = String(rawQ || '').toLowerCase();
     const negatedConcepts = new Set();
 
-    // จับคำปฏิเสธนำหน้าคำกริยา/คำสำคัญ เช่น "ไม่ต้องตรวจสภาพ", "ไม่ต่อภาษี", "ไม่เอาใบขับขี่"
     const negMatches = q.match(/(?:ไม่ต้อง|ไม่ต่อ|ไม่ทำ|ไม่ขอ|ไม่ใช้|ไม่เอา|ยังไม่)\s*([ก-๙a-zA-Z0-9._-]{2,20})/g) || [];
     negMatches.forEach(m => {
         const cleanPart = normalizeSmartQuery(m.replace(/^(?:ไม่ต้อง|ไม่ต่อ|ไม่ทำ|ไม่ขอ|ไม่ใช้|ไม่เอา|ยังไม่)\s*/, ''));
@@ -400,7 +404,8 @@ function detectNegationAndCondition(rawQ) {
     });
 
     let conditionType = null;
-    if (/มอบอำนาจ|ผู้รับมอบอำนาจ|แทนเจ้าของ/i.test(q)) conditionType = 'proxy';
+    if (/เสียชีวิต|มรดก|ผู้จัดการมรดก|เจ้าของตาย/i.test(q)) conditionType = 'deceased';
+    else if (/มอบอำนาจ|ผู้รับมอบอำนาจ|แทนเจ้าของ/i.test(q)) conditionType = 'proxy';
     else if (/ไม่มีเล่ม|สมุดหาย|เล่มหาย|ยังไม่ได้เล่ม/i.test(q)) conditionType = 'no_book';
     else if (/(?:ขาด|หมดอายุ)?เกิน\s*3\s*ปี|over\s*3\s*years/i.test(q) && !/ไม่เกิน\s*3\s*ปี/i.test(q)) conditionType = 'exp_over_3';
     else if (/(?:ขาด|หมดอายุ)?เกิน\s*1\s*ปี|1-3\s*years/i.test(q) && !/ไม่เกิน\s*1\s*ปี/i.test(q)) conditionType = 'exp_over_1';
@@ -562,7 +567,10 @@ function extractFocusedAnswer(fullAnswer, subIntentOrList, conditionType = null)
     if (!fullAnswer) return null;
     const lines = fullAnswer.split('\n').map(l => l.trim()).filter(l => l !== '');
 
-    // หากมีเงื่อนไขเฉพาะ เช่น มอบอำนาจ / ไม่มีเล่ม / ขาดอายุเกิน 1 หรือ 3 ปี ให้ดึงบรรทัดที่ตรงเงื่อนไขทันที
+    if (conditionType === 'deceased') {
+        const decLines = lines.filter(l => /มรดก|เสียชีวิต|มรณบัตร|ผู้จัดการมรดก|ทายาท/i.test(l));
+        if (decLines.length > 0) return decLines.slice(0, 8).join('\n');
+    }
     if (conditionType === 'proxy') {
         const proxyLines = lines.filter(l => /มอบอำนาจ|หนังสือมอบอำนาจ|ผู้รับมอบอำนาจ|สำเนาบัตร/i.test(l));
         if (proxyLines.length > 0) return proxyLines.slice(0, 8).join('\n');
@@ -572,7 +580,7 @@ function extractFocusedAnswer(fullAnswer, subIntentOrList, conditionType = null)
         if (bookLines.length > 0) return bookLines.slice(0, 8).join('\n');
     }
     if (conditionType === 'exp_over_3') {
-        const exp3Lines = lines.filter(l => /เกิน\s*3\s*ปี|over\s*3\s*years/i.test(l) && !/ไม่เกิน\s*3\s*ปี/i.test(l));
+        const exp3Lines = lines.filter(l => /เกิน\s*3\s*ปี|ม\.79|over\s*3\s*years/i.test(l) && !/ไม่เกิน\s*3\s*ปี/i.test(l));
         if (exp3Lines.length > 0) return exp3Lines.slice(0, 6).join('\n');
     }
     if (conditionType === 'exp_over_1') {
@@ -600,7 +608,6 @@ function extractFocusedAnswer(fullAnswer, subIntentOrList, conditionType = null)
     return null;
 }
 
-// 🟢 สร้างปุ่มลัดถามต่อ + ปุ่มบริการต่อยอดหน้างาน (Actionable Hand-off)
 function buildQuickFollowUpChipsHtml(fullAnswer, currentSubIntent) {
     if (!fullAnswer) return '';
     const isTh = window.currentLang === 'th';
@@ -626,7 +633,6 @@ function buildQuickFollowUpChipsHtml(fullAnswer, currentSubIntent) {
         if (chips.length >= 4) break;
     }
 
-    // 🟢 ปุ่มลัดแนะนำบริการหน้างาน (แสดงเฉพาะในโหมดตู้คีออสก์เมื่อเรื่องนั้นตรงกับคิวตรวจสภาพหรือฟอร์มงานทะเบียนจริง)
     if (!isLiffMode()) {
         if (/ตรวจสภาพรถ|ฝ่ายตรวจสภาพ|งานตรวจสภาพ/i.test(fullAnswer) && typeof openQueueModal === 'function') {
             chips.push(`<button type="button" onclick="openQueueModal()" style="padding:5px 11px; border-radius:16px; border:1px solid #00b894; background:#e6fcf5; color:#087f5b; font-family:'Sarabun',sans-serif; font-size:12px; font-weight:700; cursor:pointer;">🎟️ รับบัตรคิวตรวจสภาพ</button>`);
@@ -639,6 +645,8 @@ function buildQuickFollowUpChipsHtml(fullAnswer, currentSubIntent) {
     return chips.join('');
 }
 
+window._smartRelatedQuery = null;
+
 function buildAltSuggestionHtml(altSuggestion) {
     window._smartAltQuery = altSuggestion || null;
     if (!altSuggestion) return '';
@@ -650,6 +658,17 @@ function buildAltSuggestionHtml(altSuggestion) {
     </div>`;
 }
 
+function buildRelatedTopicHtml(relatedTopic) {
+    window._smartRelatedQuery = relatedTopic || null;
+    if (!relatedTopic) return '';
+    const isTh = window.currentLang === 'th';
+    const prefix = isTh ? '📌 ดูข้อมูลอีกเรื่องที่ถามควบด้วย:' : '📌 Also related to your question:';
+    return `<div style="margin-top:8px; padding-top:8px; border-top:1px dashed #d6e4ff; display:flex; align-items:center; flex-wrap:wrap; gap:6px; font-size:12px; color:#2d3436;">
+        <span>${prefix}</span>
+        <button type="button" onclick="pickSmartRelatedTopic()" style="padding:4px 10px; border-radius:14px; border:1px solid #74b9ff; background:#eef7ff; color:#0984e3; font-family:'Sarabun',sans-serif; font-size:12px; font-weight:700; cursor:pointer;">➡️ ${escapeHtmlSafe(relatedTopic)}</button>
+    </div>`;
+}
+
 function pickSmartAltSuggestion() {
     if (!window._smartAltQuery) return;
     const q = window._smartAltQuery;
@@ -657,7 +676,18 @@ function pickSmartAltSuggestion() {
     unlockMobileAudio();
     stopAllSpeech();
     window.isBusy = false;
-    window._lastInputMethod = 'BUTTON'; // ⬅️ เพิ่มบรรทัดนี้
+    window._lastInputMethod = 'BUTTON';
+    getResponse(q);
+}
+
+function pickSmartRelatedTopic() {
+    if (!window._smartRelatedQuery) return;
+    const q = window._smartRelatedQuery;
+    window._smartRelatedQuery = null;
+    unlockMobileAudio();
+    stopAllSpeech();
+    window.isBusy = false;
+    window._lastInputMethod = 'BUTTON';
     getResponse(q);
 }
 
@@ -665,7 +695,7 @@ function askQuickFollowUp(q) {
     unlockMobileAudio();
     stopAllSpeech();
     window.isBusy = false;
-    window._lastInputMethod = 'BUTTON'; // ⬅️ เพิ่มบรรทัดนี้
+    window._lastInputMethod = 'BUTTON';
     getResponse(q);
 }
 
@@ -762,21 +792,23 @@ function renderNoMatchCard() {
     return msg;
 }
 
-function renderFullResponseCard(fullAnswer, topicLabel = '', altSuggestion = null) {
+function renderFullResponseCard(fullAnswer, topicLabel = '', altSuggestion = null, relatedTopic = null) {
     window._smartFullAnswer = fullAnswer;
     const quickChips = buildQuickFollowUpChipsHtml(fullAnswer, null);
     const altHtml = buildAltSuggestionHtml(altSuggestion);
+    const relatedHtml = buildRelatedTopicHtml(relatedTopic);
 
     const html = `
         <div>${escapeHtmlSafe(fullAnswer).replace(/\n/g, '<br>')}</div>
         ${quickChips ? `<div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; align-items:center;">${quickChips}</div>` : ''}
+        ${relatedHtml}
         ${altHtml}
     `;
     const responseEl = document.getElementById('response-text');
     if (responseEl) responseEl.innerHTML = html;
 }
 
-function renderFocusedResponseCard(focusedText, fullAnswer, subIntent, topicLabel = '', altSuggestion = null) {
+function renderFocusedResponseCard(focusedText, fullAnswer, subIntent, topicLabel = '', altSuggestion = null, relatedTopic = null) {
     window._smartFullAnswer = fullAnswer;
     const isTh = window.currentLang === 'th';
     const primaryIntent = Array.isArray(subIntent) ? subIntent[0] : subIntent;
@@ -815,6 +847,7 @@ function renderFocusedResponseCard(focusedText, fullAnswer, subIntent, topicLabe
     const fullBtnText = isTh ? '📄 ดูรายละเอียดทั้งหมด' : '📄 View Full Details';
     const quickChips = buildQuickFollowUpChipsHtml(fullAnswer, subIntent);
     const altHtml = buildAltSuggestionHtml(altSuggestion);
+    const relatedHtml = buildRelatedTopicHtml(relatedTopic);
 
     const html = `
         <div style="display:inline-block; background:#f0edff; color:#4834d4; font-size:13px; font-weight:800; padding:3px 10px; border-radius:12px; margin-bottom:6px;">${escapeHtmlSafe(badgeTitle)}</div>
@@ -823,6 +856,7 @@ function renderFocusedResponseCard(focusedText, fullAnswer, subIntent, topicLabe
             <button type="button" onclick="showFullSmartAnswer()" style="padding:6px 12px; border-radius:16px; border:1.5px solid #6c5ce7; background:#ffffff; color:#6c5ce7; font-family:'Sarabun',sans-serif; font-size:12px; font-weight:700; cursor:pointer;">${fullBtnText}</button>
             ${quickChips}
         </div>
+        ${relatedHtml}
         ${altHtml}
     `;
     const responseEl = document.getElementById('response-text');
@@ -1177,7 +1211,6 @@ function runSmartLocalSearch(userQuery) {
     const primarySubIntent = subIntents.length > 0 ? subIntents[0] : null;
     const { negatedConcepts, conditionType } = detectNegationAndCondition(rawQ);
 
-    // 🧠 ขั้นตอนที่ 1: เช็กก่อนว่าเป็นการถามต่อ / เปลี่ยนเงื่อนไข / ต่อยอดข้ามเรื่องจากเรื่องเดิมที่เพิ่งคุยหรือไม่
     const followUpResult = tryResolveFollowUp(rawQ, normQ, coreQ, subIntents, conditionType, isTh);
     if (followUpResult) return followUpResult;
 
@@ -1210,21 +1243,30 @@ function runSmartLocalSearch(userQuery) {
         };
     }
 
-    // 🧠 ขั้นตอนที่ 2: ค้นหาหัวข้อใหม่จากฐานข้อมูล
     const candidates = scoreSmartCandidates(normQ, coreQ, isTh, [], rawQ, negatedConcepts);
     const top = candidates[0];
     const second = candidates[1];
 
     if (top && top.score >= 45) {
         const nonEntityConcepts = new Set(['ขอ', 'ทำ', 'ต่อ', 'แจ้ง', 'เปลี่ยน', 'ใหม่', 'จองคิว', 'อบรม']);
-        const hasTopicEntity = [...getSmartConcepts(coreQ || normQ)].some(c => !nonEntityConcepts.has(c));
+        const qSpecConcepts = [...getSmartConcepts(coreQ || normQ)].filter(c => !nonEntityConcepts.has(c));
+        const hasTopicEntity = qSpecConcepts.length > 0;
 
-        // หากอันดับ 2 คะแนนใกล้เคียงอันดับ 1 มาก ให้แนบปุ่ม "หรือท่านหมายถึง..." ไว้ด้านล่างด้วย
         const altSuggestion = (second && second.score >= 45 && (top.score - second.score) <= 12 && top.score < 95 && second.label !== top.label)
             ? second.label
             : null;
 
-        // บันทึกหัวข้อล่าสุดลงความจำระยะสั้นไว้รับคำถามต่อเนื่อง
+        let relatedTopic = null;
+        if (!altSuggestion && qSpecConcepts.length >= 2) {
+            const topKeyConcepts = getSmartConcepts(normalizeSmartQuery(top.rawKeys || top.label));
+            const extraCand = candidates.slice(1, 6).find(c => {
+                if (c.score < 42 || c.label === top.label) return false;
+                const cConcepts = getSmartConcepts(normalizeSmartQuery(c.rawKeys || c.label));
+                return qSpecConcepts.some(x => cConcepts.has(x) && !topKeyConcepts.has(x));
+            });
+            if (extraCand) relatedTopic = extraCand.label;
+        }
+
         window._smartContext = {
             lang: isTh ? 'th' : 'en',
             sheetName: top.sheetName,
@@ -1243,6 +1285,7 @@ function runSmartLocalSearch(userQuery) {
             subIntent: subIntents.length > 1 ? subIntents : primarySubIntent,
             label: top.label,
             altSuggestion: altSuggestion,
+            relatedTopic: relatedTopic,
             isFollowUp: false,
             hasTopicEntity: hasTopicEntity,
             score: top.score
@@ -1263,7 +1306,17 @@ function runSmartLocalSearch(userQuery) {
     return { type: 'NO_MATCH' };
 }
 
-// --- ระบบไมโครโฟน STT (ขยายเวลารอในโหมด LIFF + คงระบบตู้คีออสก์เดิม) ---
+function isAmbientKioskNoise(text) {
+    if (isLiffMode()) return false;
+    const clean = String(text || '').trim();
+    if (clean.length < 2) return true;
+    if (clean.length > 85) {
+        const hasDomain = getSmartConcepts(normalizeSmartQuery(clean)).size > 0;
+        const isGreeting = /สวัสดี|ขอบคุณ|น้องนำทาง/i.test(clean);
+        if (!hasDomain && !isGreeting) return true;
+    }
+    return false;
+}
 
 function initSpeechRecognition(forceNew = false) {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1334,12 +1387,14 @@ function initSpeechRecognition(forceNew = false) {
         if (inputField) inputField.value = finalTranscript || interimTranscript;
 
         if (finalTranscript.trim() !== "") {
-            window.hasSubmittedCurrentMic = true;
+            const query = finalTranscript.trim();
             if (inputField) inputField.value = '';
+            if (isAmbientKioskNoise(query)) return;
+            window.hasSubmittedCurrentMic = true;
             updateMicUI(false);
             try { window.recognition.stop(); } catch (err) {}
-            window._lastInputMethod = 'VOICE'; // ⬅️ เพิ่มบรรทัดนี้
-            processQuery(finalTranscript.trim());
+            window._lastInputMethod = 'VOICE';
+            processQuery(query);
             return;
         }
 
@@ -1349,11 +1404,12 @@ function initSpeechRecognition(forceNew = false) {
                 if (window.hasSubmittedCurrentMic) return;
                 const query = interimTranscript.trim();
                 if (!query) return;
-                window.hasSubmittedCurrentMic = true;
                 if (inputField) inputField.value = '';
+                if (isAmbientKioskNoise(query)) return;
+                window.hasSubmittedCurrentMic = true;
                 updateMicUI(false);
                 try { window.recognition.stop(); } catch (err) {}
-                window._lastInputMethod = 'VOICE'; // ⬅️ เพิ่มบรรทัดนี้
+                window._lastInputMethod = 'VOICE';
                 processQuery(query);
             }, pauseWaitMs);
         }
@@ -2486,6 +2542,7 @@ function getResponse(userQuery) {
     isAtHome = false;
     window.hasGreeted = true;
     window.hasLiffGreeted = true;
+    if (!isLiffMode() && personInFrameTime === null) personInFrameTime = Date.now();
     updateInteractionTime();
     window.isBusy = true;
     updateLottie('thinking');
@@ -2494,12 +2551,14 @@ function getResponse(userQuery) {
     const isLicense = query.includes("ใบขับขี่") || query.includes("license");
     const isRenew = query.includes("ต่อ") || query.includes("renew");
 
-    // ฝั่งตู้คีออสก์: ดักถามเฉพาะกรณีถามกว้างๆ ไม่ไปดักคำถามเฉพาะทาง (รถบรรทุก, 2 ปี, วันเวลา, จองคิว ฯลฯ)
     const hasSpecificRenewDetail = /(ชั่วคราว|2\s*ปี|5\s*ปี|ทุกประเภท|ขนส่ง|รถบรรทุก|สาธารณะ|ท\.?\s*[1-4]|บ\.?\s*[1-4]|วันไหน|กี่โมง|เปิดรับ|จองคิว|กี่บาท|ค่าธรรมเนียม|อบรม|หมดอายุ|ขาดเกิน|temporary|2\s*year|5\s*year|truck|public)/i.test(query);
     if (!isLiffMode() && isLicense && isRenew && !hasSpecificRenewDetail) {
         forceStopAllMic();
         const askMsg = (window.currentLang === 'th') ? "ใบขับขี่ของท่านเป็นแบบชั่วคราว หรือแบบ 5 ปีครับ?" : "Is it Temporary or 5-year?";
         displayResponse(askMsg);
+
+        const scrollZone = document.querySelector('.scroll-zone');
+        if (scrollZone) scrollZone.scrollTo({ top: 0, behavior: 'smooth' });
 
         if (window.currentLang === 'th') {
             playAudioLink("https://dlt-transport.github.io/sound/ใบขับขี่ของท่านเป็นแบบชั่วคราวหรือแบบ5ปีครับ.wav", () => {
@@ -2523,14 +2582,12 @@ function getResponse(userQuery) {
 
         if (result.type === 'DIRECT') {
             displayResponse(result.speakText);
-            if (scrollZone && isLiffMode()) scrollZone.scrollTo({ top: 0, behavior: 'smooth' });
             speak(result.speakText, () => { window.isBusy = false; });
             return;
         }
 
         if (result.type === 'CLARIFY' || result.type === 'SUGGEST') {
             renderInlineSuggestionCard(result.message, result.suggestions);
-            if (scrollZone && isLiffMode()) scrollZone.scrollTo({ top: 0, behavior: 'smooth' });
             speak(result.message, () => { window.isBusy = false; });
             return;
         }
@@ -2545,12 +2602,11 @@ function getResponse(userQuery) {
             sendGeccLog('NONG_NAMTANG', currentChannel, 'QA_AI', result.label || 'MATCH', currentInputMethod, 'SUCCESS');
 
             if (result.focused) {
-                renderFocusedResponseCard(result.focused, result.answer, result.subIntent, result.label, result.altSuggestion);
+                renderFocusedResponseCard(result.focused, result.answer, result.subIntent, result.label, result.altSuggestion, result.relatedTopic);
             } else {
-                renderFullResponseCard(result.answer, result.label, result.altSuggestion);
+                renderFullResponseCard(result.answer, result.label, result.altSuggestion, result.relatedTopic);
             }
 
-            if (scrollZone && isLiffMode()) scrollZone.scrollTo({ top: 0, behavior: 'smooth' });
             if (isLiffMode()) renderFeedbackButtons();
 
             const speechContent = result.focused || result.answer;
@@ -2561,7 +2617,6 @@ function getResponse(userQuery) {
             return;
         }
 
-        // จุดนี้จะทำงานเฉพาะกรณี NO_MATCH เท่านั้น (ไม่ซ้อนใน MATCH แล้ว)
         sendGeccLog('NONG_NAMTANG', currentChannel, 'QA_AI', userQuery, currentInputMethod, 'NO_MATCH');
         const noDataMsg = renderNoMatchCard();
 
@@ -2618,10 +2673,16 @@ function cleanLineForSpeech(line) {
             .replace(/(\d+)\s*-\s*(\d+)\s*(ปี|เดือน|วัน|ชั่วโมง|นาที)/g, '$1 ถึง $2 $3')
             .replace(/พ\.ร\.บ\./g, 'พระราชบัญญัติ')
             .replace(/ตรอ\./g, 'ตรอ')
-            .replace(/eservice\.dlt\.go\.th/gi, 'เว็บไซต์ อีเซอร์วิส ของกรมการขนส่งทางบก')
+            .replace(/https?:\/\/eservice\.dlt\.go\.th|eservice\.dlt\.go\.th/gi, 'เว็บไซต์ อีเซอร์วิส ของกรมการขนส่งทางบก')
+            .replace(/https?:\/\/licrenew\.dlt\.go\.th|licrenew\.dlt\.go\.th/gi, 'เว็บไซต์ต่อใบขับขี่ออนไลน์ของกรมการขนส่งทางบก')
+            .replace(/https?:\/\/emedcert\.dlt\.go\.th|emedcert\.dlt\.go\.th/gi, 'ระบบใบรับรองแพทย์อิเล็กทรอนิกส์ของกรมการขนส่งทางบก')
+            .replace(/https?:\/\/www\.dlt-elearning\.com|dlt-elearning\.com/gi, 'เว็บไซต์อบรมออนไลน์ ดีแอลที อีเลิร์นนิ่ง')
             .replace(/DLT\s*Vehicle\s*Tax\s*Plus/gi, 'ดีแอลที วีฮิเคิล แท็กซ์ พลัส')
             .replace(/Transport\s*Safety\s*Manager/gi, 'ทรานสปอร์ต เซฟตี้ เมเนเจอร์')
+            .replace(/\bTSMThai\b/gi, 'ที เอส เอ็ม ไทย')
             .replace(/\bTSM\b/gi, 'ที เอส เอ็ม')
+            .replace(/\bThaiD\b/gi, 'ไทยดี')
+            .replace(/\bEMS\b/gi, 'อี เอ็ม เอส')
             .replace(/Walk-in/gi, 'วอล์กอิน')
             .replace(/ขส\.บ\.11/g, 'ขอ สอ บอ สิบเอ็ด')
             .replace(/ขส\.บ\.\d+/g, 'เอกสารขนส่ง')
@@ -2642,17 +2703,11 @@ function cleanLineForSpeech(line) {
             .replace(/ท\.(\d+)/g, 'ท $1')
             .replace(/วัน\s*เดือน\s*ปีเกิด/g, 'วันเดือนปีเกิด')
             .replace(/ชื่อ\s*ชื่อสกุล/g, 'ชื่อและนามสกุล')
-            .replace(/https?:\/\/licrenew\.dlt\.go\.th/gi, 'เว็บไซต์ต่อใบขับขี่ออนไลน์ของกรมการขนส่งทางบก')
-            .replace(/https?:\/\/emedcert\.dlt\.go\.th/gi, 'ระบบใบรับรองแพทย์อิเล็กทรอนิกส์ของกรมการขนส่งทางบก')
-            .replace(/\bTSMThai\b/gi, 'ที เอส เอ็ม ไทย')
-            .replace(/\bThaiD\b/gi, 'ไทยดี')
-            .replace(/\bEMS\b/gi, 'อี เอ็ม เอส')
             .replace(/043-706-829/g, 'ศูนย์ สี่ สาม เจ็ด ศูนย์ หก แปด สอง เก้า');
     }
 
     return s
         .replace(/LPG|CNG|NGV/g, match => match.split('').join(' '))
-        // 🟢 นับตัวเลขเลยไม่ต้องมีคำว่า "ข้อ" และลบจุด/วงเล็บปิดหลังเลขออกไม่ให้สะดุด
         .replace(/^\s*(\d+(?:\.\d+)?)\s*[.)](?!\d)\s*/g, '$1 ')
         .replace(/^\s*[-•]\s*/g, '')
         .replace(/\s*[:/]\s*/g, ' ')
@@ -3165,7 +3220,9 @@ function updateLottie(state) {
 
 function displayResponse(text) {
     const responseEl = document.getElementById('response-text');
-    if (responseEl) responseEl.innerHTML = text.replace(/\n/g, '<br>');
+    if (!responseEl) return;
+    const str = String(text || '');
+    responseEl.innerHTML = /<[a-z][\s\S]*>/i.test(str) ? str : str.replace(/\n/g, '<br>');
 }
 
 // --- โหลด Database ---
