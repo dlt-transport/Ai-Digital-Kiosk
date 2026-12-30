@@ -247,6 +247,16 @@
     .card-truck { border-color: #ffeaa7; } .card-truck .card-icon { background: #e17055; } .card-truck b { color: #e17055; }
     .quick-card:active { transform: scale(0.92); background: #f8f9fa; }
 
+    .quick-menu { grid-template-columns: repeat(4, 1fr); }
+    .card-tax { border-color: #74b9ff; }
+    .card-tax .card-icon { background: #0984e3; }
+    .card-tax b { color: #0984e3; }
+    @media (max-width: 520px) {
+      .quick-menu { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .quick-card { min-height: 76px; padding: 8px 6px; }
+      .card-text b { font-size: 16px; }
+    }
+
     /* ป๊อปอัปติดตั้งระบบหลังบ้าน */
     .setup-modal-overlay {
       display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
@@ -598,8 +608,25 @@
         </button>
       </div>
 
-      <div class="faq-title kiosk-only"><i class="fas fa-id-card"></i> ระบบคัดกรองเอกสารต่อใบขับขี่:</div>
-      <div class="quick-menu kiosk-only">
+      <div class="faq-title"><i class="fas fa-id-card"></i> ระบบคัดกรองเอกสารและเช็กภาษี:</div>
+      <div class="quick-menu">
+        <button class="quick-card card-car" onclick="startLicenseCheck('รถยนต์')">
+          <div class="card-icon"><i class="fas fa-car"></i></div>
+          <div class="card-text">ใบขับขี่<br><b>รถยนต์</b></div>
+        </button>
+        <button class="quick-card card-motor" onclick="startLicenseCheck('รถจักรยานยนต์')">
+          <div class="card-icon"><i class="fas fa-motorcycle"></i></div>
+          <div class="card-text">ใบขับขี่<br><b>มอเตอร์ไซค์</b></div>
+        </button>
+        <button class="quick-card card-truck" onclick="startLicenseCheck('รถบรรทุก/สาธารณะ')">
+          <div class="card-icon"><i class="fas fa-truck"></i></div>
+          <div class="card-text">ใบขับขี่<br><b>รถบรรทุก</b></div>
+        </button>
+        <button class="quick-card card-tax" onclick="startTaxChecker()">
+          <div class="card-icon"><i class="fas fa-calculator"></i></div>
+          <div class="card-text">เช็กภาษี / ตรอ.<br><b>ต่อภาษี / ม.79</b></div>
+        </button>
+      </div>
         <button class="quick-card card-car" onclick="startLicenseCheck('รถยนต์')">
           <div class="card-icon"><i class="fas fa-car"></i></div>
           <div class="card-text">ใบขับขี่<br><b>รถยนต์</b></div>
@@ -758,7 +785,7 @@
   </div>
 
   <script src="https://code.responsivevoice.org/responsivevoice.js"></script>
-  <script src="script.js?v=5.9"></script>
+  <script src="script.js?v=6.0"></script>
 
   <script>
     function safeCancelSpeech() {
@@ -817,17 +844,6 @@
     }
     function handleKeyPress(e) { if (e.key === 'Enter') handleManualInput(); }
 
-    async function processQuery(query) {
-      if (typeof unlockMobileAudio === 'function') unlockMobileAudio();
-      if (typeof stopAllSpeech === 'function') stopAllSpeech();
-      else safeCancelSpeech();
-      const inputField = document.getElementById('userInput');
-      if (inputField) inputField.value = '';
-      const respBox = document.getElementById('response-text');
-      if (respBox) respBox.innerText = (window.currentLang === 'th') ? "กำลังค้นหา..." : "Searching...";
-      if (typeof getResponse === "function") await getResponse(query);
-    }
-
     function ยกระดับภาพพิมพ์(base64Data, brightness = 40, contrast = 35) {
         return new Promise((resolve) => {
             const img = new Image();
@@ -879,6 +895,8 @@
     let showSetupOnFail = false;
     let wsReconnectEnabled = true;
     let wsReconnectTimer = null;
+    let _suppressIdCardStatusUntil = 0;
+    let _formPrintAutoHomeTimer = null;
 
     function stopIdCardAutoClearTimer() {
         if (idCardAutoClearTimer) { clearTimeout(idCardAutoClearTimer); idCardAutoClearTimer = null; }
@@ -973,7 +991,9 @@
                     stopIdCardAutoClearTimer();
                     clearIdCardDOM();
                     setPrintBtnReady(false);
-                    document.getElementById('response-text').innerText = "💳 ระบบพร้อมใช้งาน กรุณาเสียบบัตรประชาชนที่เครื่องอ่าน...";
+                    if (Date.now() >= _suppressIdCardStatusUntil) {
+                        document.getElementById('response-text').innerText = "💳 ระบบพร้อมใช้งาน กรุณาเสียบบัตรประชาชนที่เครื่องอ่าน...";
+                    }
                     return;
                 }
 
@@ -1152,6 +1172,7 @@
                 body: JSON.stringify({ type: 'copy', pdfBase64: pdfBase64 })
             });
 
+            _suppressIdCardStatusUntil = Date.now() + 4500;
             if (wsClient && wsClient.readyState === WebSocket.OPEN) {
                 wsClient.send(JSON.stringify({ action: 'delete-data' }));
             }
@@ -1165,12 +1186,12 @@
 
             document.getElementById('response-text').innerText = "🎉 สั่งพิมพ์สำเนาบัตรประชาชนเรียบร้อยแล้ว";
             if (typeof sendGeccLog === 'function') {
-                sendGeccLog('NONG_NAMTANG', 'KIOSK', 'ID_COPY', 'พิมพ์สำเนาบัตรประชาชน', 'SMARTCARD', 'SUCCESS'); // ⬅️ เพิ่มจุดนี้
+                sendGeccLog('NONG_NAMTANG', 'KIOSK', 'ID_COPY', 'พิมพ์สำเนาบัตรประชาชน', 'SMARTCARD', 'SUCCESS');
             }
         } catch (error) {
             document.getElementById('response-text').innerText = "❌ เกิดข้อผิดพลาด";
             if (typeof sendGeccLog === 'function') {
-                sendGeccLog('NONG_NAMTANG', 'KIOSK', 'ID_COPY', error.message || 'PRINT_ERROR', 'SMARTCARD', 'ERROR'); // ⬅️ เพิ่มจุดนี้
+                sendGeccLog('NONG_NAMTANG', 'KIOSK', 'ID_COPY', error.message || 'PRINT_ERROR', 'SMARTCARD', 'ERROR');
             }
             clearIdCardDOM();
         }
@@ -1508,6 +1529,7 @@
                 })
             });
 
+            _suppressIdCardStatusUntil = Date.now() + 5500;
             if (wsClient && wsClient.readyState === WebSocket.OPEN) {
                 wsClient.send(JSON.stringify({ action: 'delete-data' }));
             }
@@ -1515,8 +1537,11 @@
             closeKioskPdfPreview();
             closeFormServiceModal(true);
             document.getElementById('response-text').innerText = "🎉 สั่งพิมพ์เอกสารคำขอเรียบร้อยแล้วครับ นำไปยื่นที่ช่องบริการได้เลยนะครับ";
-            setTimeout(() => {
-                if (!window.isQueueOpen && typeof backToHomeKeepPerson === 'function') {
+            if (_formPrintAutoHomeTimer) clearTimeout(_formPrintAutoHomeTimer);
+            _formPrintAutoHomeTimer = setTimeout(() => {
+                _formPrintAutoHomeTimer = null;
+                const respEl = document.getElementById('response-text');
+                if (!window.isQueueOpen && respEl && respEl.innerText.includes('สั่งพิมพ์เอกสารคำขอเรียบร้อย') && typeof backToHomeKeepPerson === 'function') {
                     backToHomeKeepPerson();
                 }
             }, 5000);
