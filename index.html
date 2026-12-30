@@ -758,7 +758,7 @@
   </div>
 
   <script src="https://code.responsivevoice.org/responsivevoice.js"></script>
-  <script src="script.js?v=5.8"></script>
+  <script src="script.js?v=5.9"></script>
 
   <script>
     function safeCancelSpeech() {
@@ -1081,7 +1081,7 @@
           console.error("ส่งคำสั่งพิมพ์ไป Backend ล้มเหลว:", error);
       }
       document.body.removeChild(wrapper);
-      if (typeof renderFAQButtons === "function") renderFAQButtons();
+      // if (typeof renderFAQButtons === "function") renderFAQButtons();
     }
 
     async function triggerIdCardPrint() {
