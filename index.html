@@ -438,9 +438,7 @@
     /* 📱 โหมด LINE LIFF (หน้าโหลดไล่เฉดสวยงาม + แสดงปุ่ม FAQ ชัดเจน) */
     /* ========================================================= */
     html.liff-mode .kiosk-only,
-    html.liff-mode #setup-modal,
-    html.liff-mode #faq-title-text,
-    html.liff-mode #faq-container {
+    html.liff-mode #setup-modal {
       display: none !important;
     }
 
@@ -499,16 +497,11 @@
       margin-bottom: 1.2dvh;
     }
     html.liff-mode .display-box {
-      flex: 1 0 auto;
-      width: 100%;
-      font-size: clamp(16px, 4vw, 18px);
-      margin-bottom: 10px;
-      padding: 16px;
-      line-height: 1.65;
-      border-left: none;
-      border: 1px solid #e6e2ff;
-      border-radius: 18px;
-      box-shadow: 0 6px 20px rgba(108, 92, 231, 0.08);
+      font-size: clamp(15px, 3.8vw, 18px);
+      margin-bottom: 8px;
+      padding: 12px 14px;
+      line-height: 1.55;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.05);
     }
     html.liff-mode .faq-title {
       margin-top: 2px;
@@ -765,7 +758,7 @@
   </div>
 
   <script src="https://code.responsivevoice.org/responsivevoice.js"></script>
-  <script src="script.js?v=6.1"></script>
+  <script src="script.js?v=5.9"></script>
 
   <script>
     function safeCancelSpeech() {
@@ -824,6 +817,17 @@
     }
     function handleKeyPress(e) { if (e.key === 'Enter') handleManualInput(); }
 
+    async function processQuery(query) {
+      if (typeof unlockMobileAudio === 'function') unlockMobileAudio();
+      if (typeof stopAllSpeech === 'function') stopAllSpeech();
+      else safeCancelSpeech();
+      const inputField = document.getElementById('userInput');
+      if (inputField) inputField.value = '';
+      const respBox = document.getElementById('response-text');
+      if (respBox) respBox.innerText = (window.currentLang === 'th') ? "กำลังค้นหา..." : "Searching...";
+      if (typeof getResponse === "function") await getResponse(query);
+    }
+
     function ยกระดับภาพพิมพ์(base64Data, brightness = 40, contrast = 35) {
         return new Promise((resolve) => {
             const img = new Image();
@@ -875,8 +879,6 @@
     let showSetupOnFail = false;
     let wsReconnectEnabled = true;
     let wsReconnectTimer = null;
-    let _suppressIdCardStatusUntil = 0;
-    let _formPrintAutoHomeTimer = null;
 
     function stopIdCardAutoClearTimer() {
         if (idCardAutoClearTimer) { clearTimeout(idCardAutoClearTimer); idCardAutoClearTimer = null; }
@@ -971,9 +973,7 @@
                     stopIdCardAutoClearTimer();
                     clearIdCardDOM();
                     setPrintBtnReady(false);
-                    if (Date.now() >= _suppressIdCardStatusUntil) {
-                        document.getElementById('response-text').innerText = "💳 ระบบพร้อมใช้งาน กรุณาเสียบบัตรประชาชนที่เครื่องอ่าน...";
-                    }
+                    document.getElementById('response-text').innerText = "💳 ระบบพร้อมใช้งาน กรุณาเสียบบัตรประชาชนที่เครื่องอ่าน...";
                     return;
                 }
 
@@ -1152,7 +1152,6 @@
                 body: JSON.stringify({ type: 'copy', pdfBase64: pdfBase64 })
             });
 
-            _suppressIdCardStatusUntil = Date.now() + 4500;
             if (wsClient && wsClient.readyState === WebSocket.OPEN) {
                 wsClient.send(JSON.stringify({ action: 'delete-data' }));
             }
@@ -1166,12 +1165,12 @@
 
             document.getElementById('response-text').innerText = "🎉 สั่งพิมพ์สำเนาบัตรประชาชนเรียบร้อยแล้ว";
             if (typeof sendGeccLog === 'function') {
-                sendGeccLog('NONG_NAMTANG', 'KIOSK', 'ID_COPY', 'พิมพ์สำเนาบัตรประชาชน', 'SMARTCARD', 'SUCCESS');
+                sendGeccLog('NONG_NAMTANG', 'KIOSK', 'ID_COPY', 'พิมพ์สำเนาบัตรประชาชน', 'SMARTCARD', 'SUCCESS'); // ⬅️ เพิ่มจุดนี้
             }
         } catch (error) {
             document.getElementById('response-text').innerText = "❌ เกิดข้อผิดพลาด";
             if (typeof sendGeccLog === 'function') {
-                sendGeccLog('NONG_NAMTANG', 'KIOSK', 'ID_COPY', error.message || 'PRINT_ERROR', 'SMARTCARD', 'ERROR');
+                sendGeccLog('NONG_NAMTANG', 'KIOSK', 'ID_COPY', error.message || 'PRINT_ERROR', 'SMARTCARD', 'ERROR'); // ⬅️ เพิ่มจุดนี้
             }
             clearIdCardDOM();
         }
@@ -1509,7 +1508,6 @@
                 })
             });
 
-            _suppressIdCardStatusUntil = Date.now() + 5500;
             if (wsClient && wsClient.readyState === WebSocket.OPEN) {
                 wsClient.send(JSON.stringify({ action: 'delete-data' }));
             }
@@ -1517,11 +1515,8 @@
             closeKioskPdfPreview();
             closeFormServiceModal(true);
             document.getElementById('response-text').innerText = "🎉 สั่งพิมพ์เอกสารคำขอเรียบร้อยแล้วครับ นำไปยื่นที่ช่องบริการได้เลยนะครับ";
-            if (_formPrintAutoHomeTimer) clearTimeout(_formPrintAutoHomeTimer);
-            _formPrintAutoHomeTimer = setTimeout(() => {
-                _formPrintAutoHomeTimer = null;
-                const respEl = document.getElementById('response-text');
-                if (!window.isQueueOpen && respEl && respEl.innerText.includes('สั่งพิมพ์เอกสารคำขอเรียบร้อย') && typeof backToHomeKeepPerson === 'function') {
+            setTimeout(() => {
+                if (!window.isQueueOpen && typeof backToHomeKeepPerson === 'function') {
                     backToHomeKeepPerson();
                 }
             }, 5000);
