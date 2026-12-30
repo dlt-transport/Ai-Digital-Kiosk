@@ -133,6 +133,8 @@ const DB_CACHE_KEY = 'nongnamtang_db_cache_v4';
 function loadDatabaseFromCache() {
     try {
         localStorage.removeItem('nongnamtang_db_cache_v1');
+        localStorage.removeItem('nongnamtang_db_cache_v2');
+        localStorage.removeItem('nongnamtang_db_cache_v3');
         const raw = localStorage.getItem(DB_CACHE_KEY);
         if (!raw) return null;
         const parsed = JSON.parse(raw);
@@ -1942,6 +1944,8 @@ function resetToHome() {
 }
 
 function backToHomeKeepPerson() {
+    resetPrintGuideLock();
+    stopAllSpeech();
     forceStopAllMic();
     window.isBusy = false;
     window._smartContext = null;
@@ -2158,12 +2162,13 @@ function formatLicenseTypeByLang(type, isThai) {
 }
 
 function startLicenseCheck(type) {
+    resetPrintGuideLock();
     forceStopAllMic();
     isAtHome = false;
     window.hasGreeted = true;
     const isThai = window.currentLang === 'th';
     if (type.includes("รถบรรทุก") || type.includes("สาธารณะ")) {
-        selectLicenseExpiry(type, '3to3');
+        selectLicenseExpiry(type, '3to3', '');
         return;
     }
     const displayType = formatLicenseTypeByLang(type, isThai);
@@ -2179,12 +2184,13 @@ function startLicenseCheck(type) {
     }
 
     renderOptionButtons([
-        { th: "แบบชั่วคราว (2 ปี)", en: "Temporary (2 years)", action: () => { forceStopAllMic(); selectLicenseExpiry(type + " (ชั่วคราว)", '2to5'); }, borderColor: "#a29bfe" },
-        { th: "แบบบุคคล (5 ปี)", en: "Personal (5 years)", action: () => { forceStopAllMic(); selectLicenseExpiry(type + " (5 ปี)", '5to5'); }, borderColor: "#6c5ce7" }
-    ]);
+        { th: "แบบชั่วคราว (2 ปี)", en: "Temporary (2 years)", action: () => { forceStopAllMic(); selectLicenseExpiry(type + " (ชั่วคราว)", '2to5', type); }, borderColor: "#a29bfe" },
+        { th: "แบบบุคคล (5 ปี)", en: "Personal (5 years)", action: () => { forceStopAllMic(); selectLicenseExpiry(type + " (5 ปี)", '5to5', type); }, borderColor: "#6c5ce7" }
+    ], { showHome: true });
 }
 
-function selectLicenseExpiry(type, period) {
+function selectLicenseExpiry(type, period, baseType = '') {
+    resetPrintGuideLock();
     const isThai = window.currentLang === 'th';
     const displayType = formatLicenseTypeByLang(type, isThai);
     const msg = isThai
@@ -2199,20 +2205,28 @@ function selectLicenseExpiry(type, period) {
     }
 
     renderOptionButtons([
-        { th: "✅ ยังไม่หมดอายุ / ไม่เกิน 1 ปี", en: "✅ Not expired / Under 1 year", action: () => { forceStopAllMic(); showLicenseChecklist(type, period, 'normal'); }, borderColor: "#28a745" },
-        { th: "⚠️ หมดอายุเกิน 1 ปี (ไม่เกิน 3 ปี)", en: "⚠️ Expired 1-3 years", action: () => { forceStopAllMic(); showLicenseChecklist(type, period, 'over1'); }, borderColor: "#ffc107" },
-        { th: "❌ หมดอายุเกิน 3 ปี", en: "❌ Expired over 3 years", action: () => { forceStopAllMic(); showLicenseChecklist(type, period, 'over3'); }, borderColor: "#dc3545" }
-    ]);
+        { th: "✅ ยังไม่หมดอายุ / ไม่เกิน 1 ปี", en: "✅ Not expired / Under 1 year", action: () => { forceStopAllMic(); showLicenseChecklist(type, period, 'normal', baseType); }, borderColor: "#28a745" },
+        { th: "⚠️ หมดอายุเกิน 1 ปี (ไม่เกิน 3 ปี)", en: "⚠️ Expired 1-3 years", action: () => { forceStopAllMic(); showLicenseChecklist(type, period, 'over1', baseType); }, borderColor: "#ffc107" },
+        { th: "❌ หมดอายุเกิน 3 ปี", en: "❌ Expired over 3 years", action: () => { forceStopAllMic(); showLicenseChecklist(type, period, 'over3', baseType); }, borderColor: "#dc3545" }
+    ], {
+        showHome: true,
+        backAction: baseType ? () => { forceStopAllMic(); startLicenseCheck(baseType); } : null
+    });
 }
 
 let _printGuideLockUntil = 0;
 let _printGuideInFlight = false;
 let _lastPrintGuideSignature = '';
+let _printGuideAutoHomeTimer = null;
 
 function resetPrintGuideLock() {
     _printGuideInFlight = false;
     _printGuideLockUntil = 0;
     _lastPrintGuideSignature = '';
+    if (_printGuideAutoHomeTimer) {
+        clearTimeout(_printGuideAutoHomeTimer);
+        _printGuideAutoHomeTimer = null;
+    }
 }
 
 function handlePrintGuideClick(btnEl, displayType, note, docsText, signature) {
@@ -2244,7 +2258,9 @@ function handlePrintGuideClick(btnEl, displayType, note, docsText, signature) {
             window.print();
         }
 
-        setTimeout(() => {
+        if (_printGuideAutoHomeTimer) clearTimeout(_printGuideAutoHomeTimer);
+        _printGuideAutoHomeTimer = setTimeout(() => {
+            _printGuideAutoHomeTimer = null;
             _printGuideInFlight = false;
             if (typeof backToHomeKeepPerson === 'function') {
                 resetPrintGuideLock();
@@ -2261,11 +2277,15 @@ function handlePrintGuideClick(btnEl, displayType, note, docsText, signature) {
     }
 }
 
-function showLicenseChecklist(type, period, expiry) {
+function showLicenseChecklist(type, period, expiry, baseType = '') {
     resetPrintGuideLock();
     sendGeccLog('NONG_NAMTANG', 'KIOSK', 'LICENSE_CHECK', `${type} (${expiry})`, 'BUTTON', 'SUCCESS');
     const isThai = window.currentLang === 'th';
     const displayType = formatLicenseTypeByLang(type, isThai);
+
+    // ล้างปุ่มตัวเลือกจากขั้นก่อนหน้าออก ไม่ให้ค้างด้านล่าง
+    const faqContainer = document.getElementById('faq-container');
+    if (faqContainer) faqContainer.innerHTML = '';
 
     let docs = isThai
         ? ["บัตรประชาชน (ตัวจริง)", "ใบขับขี่เดิม", "ใบรับรองแพทย์ (ไม่เกิน 1 เดือน)"]
@@ -2308,7 +2328,8 @@ function showLicenseChecklist(type, period, expiry) {
     }
 
     const printBtnLabel = isThai ? "🖨️ ปริ้นใบนำทาง" : "🖨️ Print Guide";
-    const homeBtnLabel = isThai ? "🏠 กลับหน้าหลัก" : "🏠 Back to Home";
+    const backBtnLabel  = isThai ? "⬅️ ย้อนกลับ" : "⬅️ Back";
+    const homeBtnLabel  = isThai ? "🏠 กลับหน้าหลัก" : "🏠 Back to Home";
     const docsText = docs.join('\n');
     const signature = `${type}|${period}|${expiry}`;
 
@@ -2322,6 +2343,9 @@ function showLicenseChecklist(type, period, expiry) {
     const encodedType = encodeURIComponent(displayType);
     const encodedNote = encodeURIComponent(note);
     const encodedDocs = encodeURIComponent(docsText);
+    const encodedRawType = encodeURIComponent(type || '');
+    const encodedPeriod = encodeURIComponent(period || '');
+    const encodedBaseType = encodeURIComponent(baseType || '');
 
     const resultHTML = `
         <div class="checklist-card">
@@ -2331,7 +2355,8 @@ function showLicenseChecklist(type, period, expiry) {
             ${checklistHTML}
             <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; align-items:center;">
                 <button type="button" id="btnPrintGuide" style="display:none;" onclick="handlePrintGuideClick(this, decodeURIComponent('${encodedType}'), decodeURIComponent('${encodedNote}'), decodeURIComponent('${encodedDocs}'), '${escapeHtmlSafe(signature)}')">${printBtnLabel}</button>
-                <button type="button" id="btnBackHomeChecklist" onclick="resetPrintGuideLock(); backToHomeKeepPerson();" style="padding:10px 16px; border-radius:10px; border:1.5px solid #6c5ce7; background:#ffffff; color:#4834d4; font-family:'Sarabun',sans-serif; font-size:15px; font-weight:700; cursor:pointer;">${homeBtnLabel}</button>
+                <button type="button" id="btnBackStepChecklist" onclick="resetPrintGuideLock(); selectLicenseExpiry(decodeURIComponent('${encodedRawType}'), decodeURIComponent('${encodedPeriod}'), decodeURIComponent('${encodedBaseType}'));" style="padding:10px 16px; border-radius:10px; border:1.5px solid #b2bec3; background:#f8f9fa; color:#2d3436; font-family:'Sarabun',sans-serif; font-size:15px; font-weight:700; cursor:pointer;">${backBtnLabel}</button>
+                <button type="button" id="btnBackHomeChecklist" onclick="backToHomeKeepPerson();" style="padding:10px 16px; border-radius:10px; border:1.5px solid #6c5ce7; background:#ffffff; color:#4834d4; font-family:'Sarabun',sans-serif; font-size:15px; font-weight:700; cursor:pointer;">${homeBtnLabel}</button>
             </div>
         </div>`;
     displayResponse(resultHTML);
@@ -2423,9 +2448,9 @@ function getResponse(userQuery) {
         }
 
         renderOptionButtons([
-            { th: "แบบชั่วคราว (2 ปี)", en: "Temporary (2 years)", s_th: "ต่อใบขับขี่ชั่วคราว", s_en: "renew temporary license", action: () => { forceStopAllMic(); startLicenseCheck("แบบชั่วคราว (2 ปี)"); } },
-            { th: "แบบ 5 ปี", en: "5-year type", s_th: "ต่อใบขับขี่ 5 ปี เป็น 5 ปี", s_en: "renew 5 year license", action: () => { forceStopAllMic(); startLicenseCheck("แบบ 5 ปี"); } }
-        ]);
+            { th: "แบบชั่วคราว (2 ปี)", en: "Temporary (2 years)", s_th: "ต่อใบขับขี่ชั่วคราว", s_en: "renew temporary license", action: () => { forceStopAllMic(); selectLicenseExpiry("ใบขับขี่ (ชั่วคราว)", '2to5'); }, borderColor: "#a29bfe" },
+            { th: "แบบ 5 ปี", en: "5-year type", s_th: "ต่อใบขับขี่ 5 ปี เป็น 5 ปี", s_en: "renew 5 year license", action: () => { forceStopAllMic(); selectLicenseExpiry("ใบขับขี่ (5 ปี)", '5to5'); }, borderColor: "#6c5ce7" }
+        ], { showHome: true });
         return;
     }
 
@@ -2966,10 +2991,12 @@ function renderFAQButtons() {
     });
 }
 
-function renderOptionButtons(options) {
+function renderOptionButtons(options, navConfig = { showHome: true, backAction: null }) {
     const container = document.getElementById('faq-container');
     if (!container) return;
     container.innerHTML = "";
+    const isTh = window.currentLang === 'th';
+
     options.forEach(opt => {
         const btn = document.createElement('button');
         btn.className = 'faq-btn';
@@ -2983,7 +3010,7 @@ function renderOptionButtons(options) {
         } else {
             btn.style.border = "2px solid #6c5ce7";
         }
-        btn.innerText = (window.currentLang === 'th' ? opt.th : opt.en);
+        btn.innerText = (isTh ? opt.th : opt.en);
         btn.onclick = () => {
             unlockMobileAudio();
             stopAllSpeech();
@@ -2991,11 +3018,50 @@ function renderOptionButtons(options) {
             if (opt.action) opt.action();
             else if (opt.s_th) {
                 window._lastInputMethod = 'BUTTON';
-                getResponse(window.currentLang === 'th' ? opt.s_th : opt.s_en);
+                getResponse(isTh ? opt.s_th : opt.s_en);
             }
         };
         container.appendChild(btn);
     });
+
+    // 🟢 แสดงปุ่มย้อนกลับ / กลับหน้าหลักตั้งแต่ขั้นแรกของการคัดกรอง
+    const showHome = !navConfig || navConfig.showHome !== false;
+    const backAction = navConfig && typeof navConfig.backAction === 'function' ? navConfig.backAction : null;
+
+    if (backAction || showHome) {
+        const navWrap = document.createElement('div');
+        navWrap.style.cssText = 'display:flex; flex-wrap:wrap; gap:10px; width:100%; margin-top:8px;';
+
+        if (backAction) {
+            const backBtn = document.createElement('button');
+            backBtn.type = 'button';
+            backBtn.className = 'faq-btn';
+            backBtn.style.cssText = 'flex:1; min-width:130px; border:2px solid #b2bec3; background:#f8f9fa; color:#2d3436; font-weight:700; text-align:center;';
+            backBtn.innerText = isTh ? '⬅️ ย้อนกลับ' : '⬅️ Back';
+            backBtn.onclick = () => {
+                unlockMobileAudio();
+                stopAllSpeech();
+                window.isBusy = false;
+                backAction();
+            };
+            navWrap.appendChild(backBtn);
+        }
+
+        if (showHome) {
+            const homeBtn = document.createElement('button');
+            homeBtn.type = 'button';
+            homeBtn.className = 'faq-btn';
+            homeBtn.style.cssText = 'flex:1; min-width:150px; border:2px solid #6c5ce7; background:#f4f2ff; color:#4834d4; font-weight:700; text-align:center;';
+            homeBtn.innerText = isTh ? '🏠 กลับหน้าหลัก' : '🏠 Back to Home';
+            homeBtn.onclick = () => {
+                unlockMobileAudio();
+                backToHomeKeepPerson();
+            };
+            navWrap.appendChild(homeBtn);
+        }
+
+        container.appendChild(navWrap);
+    }
 }
 
 function calculateSimilarity(s1, s2) {
