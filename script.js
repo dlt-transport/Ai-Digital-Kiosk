@@ -407,6 +407,8 @@ function detectNegationAndCondition(rawQ) {
     if (/เสียชีวิต|มรดก|ผู้จัดการมรดก|เจ้าของตาย/i.test(q)) conditionType = 'deceased';
     else if (/มอบอำนาจ|ผู้รับมอบอำนาจ|แทนเจ้าของ/i.test(q)) conditionType = 'proxy';
     else if (/ไม่มีเล่ม|สมุดหาย|เล่มหาย|ยังไม่ได้เล่ม/i.test(q)) conditionType = 'no_book';
+    else if (/ประเภท\s*(?:ที่)?\s*1(?!\d)|category\s*1\b/i.test(q)) conditionType = 'cat_1';
+    else if (/ประเภท\s*(?:ที่)?\s*2(?!\d)|category\s*2\b/i.test(q)) conditionType = 'cat_2';
     else if (/(?:ขาด|หมดอายุ)?เกิน\s*3\s*ปี|over\s*3\s*years/i.test(q) && !/ไม่เกิน\s*3\s*ปี/i.test(q)) conditionType = 'exp_over_3';
     else if (/(?:ขาด|หมดอายุ)?เกิน\s*1\s*ปี|1-3\s*years/i.test(q) && !/ไม่เกิน\s*1\s*ปี/i.test(q)) conditionType = 'exp_over_1';
 
@@ -566,6 +568,30 @@ function extractSingleSubIntent(lines, subIntent) {
 function extractFocusedAnswer(fullAnswer, subIntentOrList, conditionType = null) {
     if (!fullAnswer) return null;
     const lines = fullAnswer.split('\n').map(l => l.trim()).filter(l => l !== '');
+
+    if (conditionType === 'cat_1' || conditionType === 'cat_2') {
+        const targetRegex = conditionType === 'cat_1'
+            ? /ประเภทที่\s*1|category\s*1/i
+            : /ประเภทที่\s*2|category\s*2/i;
+        const stopRegex = conditionType === 'cat_1'
+            ? /^(การอบรม\s*tsm\s*ประเภทที่\s*2|tsm\s*training\s*[—-]\s*category\s*2|ติดต่อสอบถาม|direct\s*branch)/i
+            : /^(การอบรม\s*tsm\s*ประเภทที่\s*1|tsm\s*training\s*[—-]\s*category\s*1|ติดต่อสอบถาม|direct\s*branch)/i;
+
+        const catLines = [];
+        let capture = false;
+        for (const l of lines) {
+            if (!capture && targetRegex.test(l)) {
+                capture = true;
+                catLines.push(l);
+                continue;
+            }
+            if (capture) {
+                if (stopRegex.test(l)) break;
+                catLines.push(l);
+            }
+        }
+        if (catLines.length > 0) return catLines.slice(0, 10).join('\n');
+    }
 
     if (conditionType === 'deceased') {
         const decLines = lines.filter(l => /มรดก|เสียชีวิต|มรณบัตร|ผู้จัดการมรดก|ทายาท/i.test(l));
