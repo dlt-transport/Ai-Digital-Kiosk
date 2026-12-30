@@ -1,5 +1,5 @@
 /**
- * 🚀 สมองกลน้องนำทาง - Ultimate Hybrid Version (v6.1 Sandbox Smart Intelligence)
+ * 🚀 สมองกลน้องนำทาง - Ultimate Hybrid Version (v5.9 Sandbox Smart Intelligence)
  * + [KIOSK-PC] คงโครงสร้างและฟีเจอร์ฝั่งตู้คีออสก์ Windows เดิมครบ 100% (Face-API, WAV/MP3, WakeWord, คัดกรองใบขับขี่, คิว, ฟอร์ม, แปลการ์ด TH/EN)
  * + [MOBILE/TABLET & LIFF] ใช้เสียง ResponsiveVoice โทนเดียวทั้งทักทายและตอบคำถาม (แก้ปัญหาแท็บเล็ตไม่อ่านเสียง),
  *                          แยกความเร็วทักทายกับตอบคำถาม, อ่านต่อเนื่องเป็นก้อนเดียว และตัดคำว่า "ข้อ" ออกแล้ว
@@ -128,13 +128,12 @@ function unlockMobileAudio() {
     } catch (e) {}
 }
 
-const DB_CACHE_KEY = 'nongnamtang_db_cache_v5';
+const DB_CACHE_KEY = 'nongnamtang_db_cache_v4';
 
 function loadDatabaseFromCache() {
     try {
         localStorage.removeItem('nongnamtang_db_cache_v1');
         localStorage.removeItem('nongnamtang_db_cache_v2');
-        localStorage.removeItem('nongnamtang_db_cache_v3');
         localStorage.removeItem('nongnamtang_db_cache_v4');
         const raw = localStorage.getItem(DB_CACHE_KEY);
         if (!raw) return null;
@@ -302,15 +301,11 @@ const SMART_SYNONYM_RULES = [
     [/ม\.?\s*(79|89)/gi, 'ม.$1'],
     [/เฮ็ดใบขับขี่/gi, 'ทำใบขับขี่'],
     [/รถเครื่อง|มอไซค์|มอไซ|มอเตอร์ไซค์|มอเตอร์ไซ|จยย\.?/gi, 'รถจักรยานยนต์'],
-    [/ป้ายเฮี่ย|ป้ายหล่น|ป้ายทะเบียนหาย/gi, 'แผ่นป้ายทะเบียนสูญหาย'],
+    [/ป้ายเฮี่ย|ป้ายหล่น/gi, 'แผ่นป้ายทะเบียนสูญหาย'],
     [/พรบ\.?|พ\.ร\.บ\.?/gi, 'พ.ร.บ.'],
     [/เล่มรถ|เล่มทะเบียน|เล่มเขียว|เล่มฟ้า|สมุดทะเบียน/gi, 'สมุดคู่มือ'],
     [/แผ่นป้ายทะเบียน|ป้ายทะเบียน/gi, 'แผ่นป้ายทะเบียน'],
-    [/ต่อป้ายวงกลม|ต่อป้ายสี่เหลี่ยม|ต่อทะเบียน|ต่อภาษีรถประจำปี/gi, 'ต่อภาษี'],
-    [/แจ้งจอด|จอดไว้ไม่ได้ใช้|ไม่ใช้รถ/gi, 'แจ้งเลิกใช้รถ'],
-    [/โอนมรดก|เจ้าของรถเสียชีวิต|เจ้าของเสียชีวิต|เจ้าของตาย/gi, 'โอนรถ มรดก'],
-    [/ขาดต่อภาษี|ขาดต่อ/gi, 'ขาดอายุ'],
-    [/ตรวจ\s*ตรอ\.?|เข้า\s*ตรอ\.?/gi, 'ตรวจสภาพรถ ตรอ.'],
+    [/แจ้งจอด|ไม่ใช้รถ/gi, 'แจ้งเลิกใช้รถ'],
     [/(ไม่)?(?:ชำระภาษี|เสียภาษี|จ่ายภาษี)/gi, (match, neg) => neg ? match : 'ต่อภาษี'],
     [/ทำหาย|หล่นหาย|หาย/gi, 'สูญหาย'],
     [/ขาด|พัง|หัก|ลอก|ลบเลือน/gi, 'ชำรุด'],
@@ -329,9 +324,9 @@ const SMART_FILLERS = [
 ];
 
 const SMART_DOMAIN_CONCEPTS = [
-    'ใบขับขี่', 'ใบอนุญาตขับรถ', 'ชั่วคราว', 'ตลอดชีพ', '2 ปี', '5 ปี', 'ชำรุด', 'สูญหาย',
+    'ใบขับขี่', 'ใบอนุญาตขับรถ', 'ชั่วคราว', '2 ปี', '5 ปี', 'ชำรุด', 'สูญหาย',
     'รถบรรทุก', 'ขนส่ง', 'ส่วนบุคคล', 'ทุกประเภท', 'สาธารณะ', 'ท1', 'ท2', 'ท3', 'ท4', 'บ.1', 'บ.2', 'บ.3', 'บ.4',
-    'ต่อภาษี', 'ภาษี', 'ออนไลน์', 'พ.ร.บ.', 'ตรอ.', 'ตรวจสภาพรถ', 'โอนรถ', 'โอนกรรมสิทธิ์', 'โอน', 'มรดก',
+    'ต่อภาษี', 'ภาษี', 'ออนไลน์', 'พ.ร.บ.', 'โอนรถ', 'โอนกรรมสิทธิ์', 'โอน',
     'เสริมหลังคา', 'เสริมกระบะข้าง', 'เสริมคอก', 'แก้ไขลักษณะ', 'หลังคา', 'กระบะ',
     'แผ่นป้ายทะเบียน', 'สมุดคู่มือ', 'เปลี่ยนสี', 'เสริมแหนบ', 'เปลี่ยนเพลา', 'โหลดเตี้ย', 'ยกสูง',
     'เปลี่ยนเครื่อง', 'เชื้อเพลิง', 'แก๊ส', 'ม.79', 'ม.89', 'เลิกใช้รถ', 'ไม่เสียภาษี', 'ย้ายรถ', 'บอกเลิกสัญญา', 'ยกเลิกการจดทะเบียน',
@@ -397,6 +392,7 @@ function detectNegationAndCondition(rawQ) {
     const q = String(rawQ || '').toLowerCase();
     const negatedConcepts = new Set();
 
+    // จับคำปฏิเสธนำหน้าคำกริยา/คำสำคัญ เช่น "ไม่ต้องตรวจสภาพ", "ไม่ต่อภาษี", "ไม่เอาใบขับขี่"
     const negMatches = q.match(/(?:ไม่ต้อง|ไม่ต่อ|ไม่ทำ|ไม่ขอ|ไม่ใช้|ไม่เอา|ยังไม่)\s*([ก-๙a-zA-Z0-9._-]{2,20})/g) || [];
     negMatches.forEach(m => {
         const cleanPart = normalizeSmartQuery(m.replace(/^(?:ไม่ต้อง|ไม่ต่อ|ไม่ทำ|ไม่ขอ|ไม่ใช้|ไม่เอา|ยังไม่)\s*/, ''));
@@ -404,8 +400,7 @@ function detectNegationAndCondition(rawQ) {
     });
 
     let conditionType = null;
-    if (/เสียชีวิต|มรดก|ผู้จัดการมรดก|เจ้าของตาย/i.test(q)) conditionType = 'deceased';
-    else if (/มอบอำนาจ|ผู้รับมอบอำนาจ|แทนเจ้าของ/i.test(q)) conditionType = 'proxy';
+    if (/มอบอำนาจ|ผู้รับมอบอำนาจ|แทนเจ้าของ/i.test(q)) conditionType = 'proxy';
     else if (/ไม่มีเล่ม|สมุดหาย|เล่มหาย|ยังไม่ได้เล่ม/i.test(q)) conditionType = 'no_book';
     else if (/(?:ขาด|หมดอายุ)?เกิน\s*3\s*ปี|over\s*3\s*years/i.test(q) && !/ไม่เกิน\s*3\s*ปี/i.test(q)) conditionType = 'exp_over_3';
     else if (/(?:ขาด|หมดอายุ)?เกิน\s*1\s*ปี|1-3\s*years/i.test(q) && !/ไม่เกิน\s*1\s*ปี/i.test(q)) conditionType = 'exp_over_1';
@@ -567,10 +562,7 @@ function extractFocusedAnswer(fullAnswer, subIntentOrList, conditionType = null)
     if (!fullAnswer) return null;
     const lines = fullAnswer.split('\n').map(l => l.trim()).filter(l => l !== '');
 
-    if (conditionType === 'deceased') {
-        const decLines = lines.filter(l => /มรดก|เสียชีวิต|มรณบัตร|ผู้จัดการมรดก|ทายาท/i.test(l));
-        if (decLines.length > 0) return decLines.slice(0, 8).join('\n');
-    }
+    // หากมีเงื่อนไขเฉพาะ เช่น มอบอำนาจ / ไม่มีเล่ม / ขาดอายุเกิน 1 หรือ 3 ปี ให้ดึงบรรทัดที่ตรงเงื่อนไขทันที
     if (conditionType === 'proxy') {
         const proxyLines = lines.filter(l => /มอบอำนาจ|หนังสือมอบอำนาจ|ผู้รับมอบอำนาจ|สำเนาบัตร/i.test(l));
         if (proxyLines.length > 0) return proxyLines.slice(0, 8).join('\n');
@@ -580,7 +572,7 @@ function extractFocusedAnswer(fullAnswer, subIntentOrList, conditionType = null)
         if (bookLines.length > 0) return bookLines.slice(0, 8).join('\n');
     }
     if (conditionType === 'exp_over_3') {
-        const exp3Lines = lines.filter(l => /เกิน\s*3\s*ปี|ม\.79|over\s*3\s*years/i.test(l) && !/ไม่เกิน\s*3\s*ปี/i.test(l));
+        const exp3Lines = lines.filter(l => /เกิน\s*3\s*ปี|over\s*3\s*years/i.test(l) && !/ไม่เกิน\s*3\s*ปี/i.test(l));
         if (exp3Lines.length > 0) return exp3Lines.slice(0, 6).join('\n');
     }
     if (conditionType === 'exp_over_1') {
@@ -608,11 +600,9 @@ function extractFocusedAnswer(fullAnswer, subIntentOrList, conditionType = null)
     return null;
 }
 
-const SHOW_ANSWER_ACTION_CHIPS = false;
-
-// 🟢 สร้างปุ่มลัดถามต่อ + ปุ่มเครื่องมือคัดกรอง/เช็กภาษี + ปุ่มบริการหน้าตู้
+// 🟢 สร้างปุ่มลัดถามต่อ + ปุ่มบริการต่อยอดหน้างาน (Actionable Hand-off)
 function buildQuickFollowUpChipsHtml(fullAnswer, currentSubIntent) {
-    if (!SHOW_ANSWER_ACTION_CHIPS || !fullAnswer) return '';
+    if (!fullAnswer) return '';
     const isTh = window.currentLang === 'th';
     const currentSet = new Set(Array.isArray(currentSubIntent) ? currentSubIntent : (currentSubIntent ? [currentSubIntent] : []));
 
@@ -636,12 +626,7 @@ function buildQuickFollowUpChipsHtml(fullAnswer, currentSubIntent) {
         if (chips.length >= 4) break;
     }
 
-    // 🧮 ปุ่มลัดเปิดเครื่องมือเช็กภาษี / ตรอ. / ม.79 (ใช้ได้ทั้งตู้และ LIFF)
-    if (/ต่อภาษี|ภาษีรถ|ม\.79|ตรอ\.|annual tax|vehicle tax/i.test(fullAnswer) && typeof startTaxChecker === 'function') {
-        chips.push(`<button type="button" onclick="startTaxChecker()" style="padding:5px 11px; border-radius:16px; border:1px solid #0984e3; background:#eef7ff; color:#0984e3; font-family:'Sarabun',sans-serif; font-size:12px; font-weight:700; cursor:pointer;">${isTh ? '🧮 เช็กภาษี / ตรอ. / ม.79' : '🧮 Tax / Inspection Checker'}</button>`);
-    }
-
-    // 🟢 ปุ่มลัดแนะนำบริการหน้างาน (เฉพาะโหมดตู้คีออสก์)
+    // 🟢 ปุ่มลัดแนะนำบริการหน้างาน (แสดงเฉพาะในโหมดตู้คีออสก์เมื่อเรื่องนั้นตรงกับคิวตรวจสภาพหรือฟอร์มงานทะเบียนจริง)
     if (!isLiffMode()) {
         if (/ตรวจสภาพรถ|ฝ่ายตรวจสภาพ|งานตรวจสภาพ/i.test(fullAnswer) && typeof openQueueModal === 'function') {
             chips.push(`<button type="button" onclick="openQueueModal()" style="padding:5px 11px; border-radius:16px; border:1px solid #00b894; background:#e6fcf5; color:#087f5b; font-family:'Sarabun',sans-serif; font-size:12px; font-weight:700; cursor:pointer;">🎟️ รับบัตรคิวตรวจสภาพ</button>`);
@@ -654,8 +639,6 @@ function buildQuickFollowUpChipsHtml(fullAnswer, currentSubIntent) {
     return chips.join('');
 }
 
-window._smartRelatedQuery = null;
-
 function buildAltSuggestionHtml(altSuggestion) {
     window._smartAltQuery = altSuggestion || null;
     if (!altSuggestion) return '';
@@ -667,17 +650,6 @@ function buildAltSuggestionHtml(altSuggestion) {
     </div>`;
 }
 
-function buildRelatedTopicHtml(relatedTopic) {
-    window._smartRelatedQuery = relatedTopic || null;
-    if (!relatedTopic) return '';
-    const isTh = window.currentLang === 'th';
-    const prefix = isTh ? '📌 ดูข้อมูลอีกเรื่องที่ถามควบด้วย:' : '📌 Also related to your question:';
-    return `<div style="margin-top:8px; padding-top:8px; border-top:1px dashed #d6e4ff; display:flex; align-items:center; flex-wrap:wrap; gap:6px; font-size:12px; color:#2d3436;">
-        <span>${prefix}</span>
-        <button type="button" onclick="pickSmartRelatedTopic()" style="padding:4px 10px; border-radius:14px; border:1px solid #74b9ff; background:#eef7ff; color:#0984e3; font-family:'Sarabun',sans-serif; font-size:12px; font-weight:700; cursor:pointer;">➡️ ${escapeHtmlSafe(relatedTopic)}</button>
-    </div>`;
-}
-
 function pickSmartAltSuggestion() {
     if (!window._smartAltQuery) return;
     const q = window._smartAltQuery;
@@ -685,18 +657,7 @@ function pickSmartAltSuggestion() {
     unlockMobileAudio();
     stopAllSpeech();
     window.isBusy = false;
-    window._lastInputMethod = 'BUTTON';
-    getResponse(q);
-}
-
-function pickSmartRelatedTopic() {
-    if (!window._smartRelatedQuery) return;
-    const q = window._smartRelatedQuery;
-    window._smartRelatedQuery = null;
-    unlockMobileAudio();
-    stopAllSpeech();
-    window.isBusy = false;
-    window._lastInputMethod = 'BUTTON';
+    window._lastInputMethod = 'BUTTON'; // ⬅️ เพิ่มบรรทัดนี้
     getResponse(q);
 }
 
@@ -704,7 +665,7 @@ function askQuickFollowUp(q) {
     unlockMobileAudio();
     stopAllSpeech();
     window.isBusy = false;
-    window._lastInputMethod = 'BUTTON';
+    window._lastInputMethod = 'BUTTON'; // ⬅️ เพิ่มบรรทัดนี้
     getResponse(q);
 }
 
@@ -801,23 +762,21 @@ function renderNoMatchCard() {
     return msg;
 }
 
-function renderFullResponseCard(fullAnswer, topicLabel = '', altSuggestion = null, relatedTopic = null) {
+function renderFullResponseCard(fullAnswer, topicLabel = '', altSuggestion = null) {
     window._smartFullAnswer = fullAnswer;
     const quickChips = buildQuickFollowUpChipsHtml(fullAnswer, null);
     const altHtml = buildAltSuggestionHtml(altSuggestion);
-    const relatedHtml = buildRelatedTopicHtml(relatedTopic);
 
     const html = `
         <div>${escapeHtmlSafe(fullAnswer).replace(/\n/g, '<br>')}</div>
         ${quickChips ? `<div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; align-items:center;">${quickChips}</div>` : ''}
-        ${relatedHtml}
         ${altHtml}
     `;
     const responseEl = document.getElementById('response-text');
     if (responseEl) responseEl.innerHTML = html;
 }
 
-function renderFocusedResponseCard(focusedText, fullAnswer, subIntent, topicLabel = '', altSuggestion = null, relatedTopic = null) {
+function renderFocusedResponseCard(focusedText, fullAnswer, subIntent, topicLabel = '', altSuggestion = null) {
     window._smartFullAnswer = fullAnswer;
     const isTh = window.currentLang === 'th';
     const primaryIntent = Array.isArray(subIntent) ? subIntent[0] : subIntent;
@@ -856,7 +815,6 @@ function renderFocusedResponseCard(focusedText, fullAnswer, subIntent, topicLabe
     const fullBtnText = isTh ? '📄 ดูรายละเอียดทั้งหมด' : '📄 View Full Details';
     const quickChips = buildQuickFollowUpChipsHtml(fullAnswer, subIntent);
     const altHtml = buildAltSuggestionHtml(altSuggestion);
-    const relatedHtml = buildRelatedTopicHtml(relatedTopic);
 
     const html = `
         <div style="display:inline-block; background:#f0edff; color:#4834d4; font-size:13px; font-weight:800; padding:3px 10px; border-radius:12px; margin-bottom:6px;">${escapeHtmlSafe(badgeTitle)}</div>
@@ -865,7 +823,6 @@ function renderFocusedResponseCard(focusedText, fullAnswer, subIntent, topicLabe
             <button type="button" onclick="showFullSmartAnswer()" style="padding:6px 12px; border-radius:16px; border:1.5px solid #6c5ce7; background:#ffffff; color:#6c5ce7; font-family:'Sarabun',sans-serif; font-size:12px; font-weight:700; cursor:pointer;">${fullBtnText}</button>
             ${quickChips}
         </div>
-        ${relatedHtml}
         ${altHtml}
     `;
     const responseEl = document.getElementById('response-text');
@@ -1220,7 +1177,7 @@ function runSmartLocalSearch(userQuery) {
     const primarySubIntent = subIntents.length > 0 ? subIntents[0] : null;
     const { negatedConcepts, conditionType } = detectNegationAndCondition(rawQ);
 
-    // 🧠 ขั้นตอนที่ 1: เช็กคำถามต่อเนื่อง / ต่อยอดข้ามเรื่อง
+    // 🧠 ขั้นตอนที่ 1: เช็กก่อนว่าเป็นการถามต่อ / เปลี่ยนเงื่อนไข / ต่อยอดข้ามเรื่องจากเรื่องเดิมที่เพิ่งคุยหรือไม่
     const followUpResult = tryResolveFollowUp(rawQ, normQ, coreQ, subIntents, conditionType, isTh);
     if (followUpResult) return followUpResult;
 
@@ -1260,26 +1217,14 @@ function runSmartLocalSearch(userQuery) {
 
     if (top && top.score >= 45) {
         const nonEntityConcepts = new Set(['ขอ', 'ทำ', 'ต่อ', 'แจ้ง', 'เปลี่ยน', 'ใหม่', 'จองคิว', 'อบรม']);
-        const qSpecConcepts = [...getSmartConcepts(coreQ || normQ)].filter(c => !nonEntityConcepts.has(c));
-        const hasTopicEntity = qSpecConcepts.length > 0;
+        const hasTopicEntity = [...getSmartConcepts(coreQ || normQ)].some(c => !nonEntityConcepts.has(c));
 
-        // หากอันดับ 2 คะแนนใกล้เคียงอันดับ 1 มาก แนบปุ่ม "หรือท่านหมายถึง..."
+        // หากอันดับ 2 คะแนนใกล้เคียงอันดับ 1 มาก ให้แนบปุ่ม "หรือท่านหมายถึง..." ไว้ด้านล่างด้วย
         const altSuggestion = (second && second.score >= 45 && (top.score - second.score) <= 12 && top.score < 95 && second.label !== top.label)
             ? second.label
             : null;
 
-        // 🟢 ตรวจจับคำถามควบ 2 เรื่องในประโยคเดียว (เช่น "ต่อภาษีกับเปลี่ยนสีรถ" หรือ "โอนรถแต่เล่มหาย")
-        let relatedTopic = null;
-        if (!altSuggestion && qSpecConcepts.length >= 2) {
-            const topKeyConcepts = getSmartConcepts(normalizeSmartQuery(top.rawKeys || top.label));
-            const extraCand = candidates.slice(1, 6).find(c => {
-                if (c.score < 42 || c.label === top.label) return false;
-                const cConcepts = getSmartConcepts(normalizeSmartQuery(c.rawKeys || c.label));
-                return qSpecConcepts.some(x => cConcepts.has(x) && !topKeyConcepts.has(x));
-            });
-            if (extraCand) relatedTopic = extraCand.label;
-        }
-
+        // บันทึกหัวข้อล่าสุดลงความจำระยะสั้นไว้รับคำถามต่อเนื่อง
         window._smartContext = {
             lang: isTh ? 'th' : 'en',
             sheetName: top.sheetName,
@@ -1298,7 +1243,6 @@ function runSmartLocalSearch(userQuery) {
             subIntent: subIntents.length > 1 ? subIntents : primarySubIntent,
             label: top.label,
             altSuggestion: altSuggestion,
-            relatedTopic: relatedTopic,
             isFollowUp: false,
             hasTopicEntity: hasTopicEntity,
             score: top.score
@@ -1319,20 +1263,7 @@ function runSmartLocalSearch(userQuery) {
     return { type: 'NO_MATCH' };
 }
 
-// 🟢 หูทิพย์กันเสียงคนคุยกันรอบตู้คีออสก์ (ไม่ดักถ้าเป็นโหมด LIFF หรือเป็นคำถามที่มีคีย์เวิร์ดงานขนส่ง)
-function isAmbientKioskNoise(text) {
-    if (isLiffMode()) return false;
-    const clean = String(text || '').trim();
-    if (clean.length < 2) return true;
-    if (clean.length > 85) {
-        const hasDomain = getSmartConcepts(normalizeSmartQuery(clean)).size > 0;
-        const isGreeting = /สวัสดี|ขอบคุณ|น้องนำทาง/i.test(clean);
-        if (!hasDomain && !isGreeting) return true;
-    }
-    return false;
-}
-
-// --- ระบบไมโครโฟน STT (ขยายเวลารอในโหมด LIFF + หูทิพย์กรองเสียงรอบตู้คีออสก์) ---
+// --- ระบบไมโครโฟน STT (ขยายเวลารอในโหมด LIFF + คงระบบตู้คีออสก์เดิม) ---
 
 function initSpeechRecognition(forceNew = false) {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1403,14 +1334,12 @@ function initSpeechRecognition(forceNew = false) {
         if (inputField) inputField.value = finalTranscript || interimTranscript;
 
         if (finalTranscript.trim() !== "") {
-            const query = finalTranscript.trim();
-            if (inputField) inputField.value = '';
-            if (isAmbientKioskNoise(query)) return;
             window.hasSubmittedCurrentMic = true;
+            if (inputField) inputField.value = '';
             updateMicUI(false);
             try { window.recognition.stop(); } catch (err) {}
-            window._lastInputMethod = 'VOICE';
-            processQuery(query);
+            window._lastInputMethod = 'VOICE'; // ⬅️ เพิ่มบรรทัดนี้
+            processQuery(finalTranscript.trim());
             return;
         }
 
@@ -1420,12 +1349,11 @@ function initSpeechRecognition(forceNew = false) {
                 if (window.hasSubmittedCurrentMic) return;
                 const query = interimTranscript.trim();
                 if (!query) return;
-                if (inputField) inputField.value = '';
-                if (isAmbientKioskNoise(query)) return;
                 window.hasSubmittedCurrentMic = true;
+                if (inputField) inputField.value = '';
                 updateMicUI(false);
                 try { window.recognition.stop(); } catch (err) {}
-                window._lastInputMethod = 'VOICE';
+                window._lastInputMethod = 'VOICE'; // ⬅️ เพิ่มบรรทัดนี้
                 processQuery(query);
             }, pauseWaitMs);
         }
@@ -1666,10 +1594,9 @@ function completeLoading() {
         const liffGreetingSpeech = isTh
             ? "น้องนำทาง สวัสดีครับ มีข้อสงสัยตรงไหนสามารถสอบถามน้องนำทางได้เลย"
             : liffGreetingDisplay;
-        renderLiffWelcomeCard(
-            isTh ? "น้องนำทาง สวัสดีครับ มีข้อสงสัยตรงไหนสามารถสอบถามน้องนำทางได้เลย" : "Hello! I am Nong Namtang. Feel free to ask me anything about transport services.",
-            isTh ? "พิมพ์คำถาม หรือกดปุ่มไมค์เพื่อพูดสอบถามได้เลยครับ" : "Type your question or press the mic button to speak."
-        );
+        const liffHintText = isTh
+            ? "แตะคำถามที่พบบ่อยด้านล่าง พิมพ์คำถาม หรือกดปุ่มไมค์เพื่อสอบถามได้เลยครับ"
+            : "Tap a FAQ below, type your question, or press the mic button to speak.";
 
         if (isAtHome) {
             renderLiffWelcomeCard(liffGreetingDisplay, liffHintText);
@@ -2030,6 +1957,7 @@ function backToHomeKeepPerson() {
     window._lastMatchMeta = null;
     isAtHome = true;
 
+    // 🟢 กันบั๊กกล้องไม่ทักคนถัดไป หากผู้ใช้กดปุ่มก่อน Face-API จับหน้าได้
     if (!isLiffMode()) {
         if (personInFrameTime === null) personInFrameTime = Date.now();
         lastSeenTime = Date.now();
@@ -2040,19 +1968,9 @@ function backToHomeKeepPerson() {
     document.body.classList.remove('print-mode-idcard');
     const fbContainer = document.getElementById('feedback-container');
     if (fbContainer) fbContainer.innerHTML = '';
-
-    if (isLiffMode()) {
-        const isTh = window.currentLang === 'th';
-        renderLiffWelcomeCard(
-            isTh ? "น้องนำทาง สวัสดีครับ มีข้อสงสัยตรงไหนสามารถสอบถามน้องนำทางได้เลย" : "Hello! I am Nong Namtang. Feel free to ask me anything about transport services.",
-            isTh ? "แตะบริการคัดกรองด้านล่าง คำถามที่พบบ่อย พิมพ์คำถาม หรือกดปุ่มไมค์เพื่อสอบถามได้เลยครับ" : "Tap a checker or FAQ below, type your question, or press the mic button to speak."
-        );
-    } else {
-        displayResponse(window.currentLang === 'th'
-            ? "เลือกบริการที่ต้องการ หรือกดปุ่มไมค์สอบถามได้เลยครับ"
-            : "Please select a service or tap the microphone.");
-    }
-
+    displayResponse(window.currentLang === 'th'
+        ? "เลือกบริการที่ต้องการ หรือกดปุ่มไมค์สอบถามได้เลยครับ"
+        : "Please select a service or tap the microphone.");
     renderFAQButtons();
     updateLottie('idle');
 
@@ -2264,45 +2182,11 @@ function formatLicenseTypeByLang(type, isThai) {
         .replace(/\(5 ปี\)/g, '(5-Year)');
 }
 
-function copyChecklistText(encodedText, btnEl) {
-    const text = decodeURIComponent(encodedText || '');
-    const isTh = window.currentLang === 'th';
-    const done = () => {
-        if (!btnEl) return;
-        const orig = btnEl.dataset.origText || btnEl.innerText;
-        btnEl.dataset.origText = orig;
-        btnEl.innerText = isTh ? '✅ คัดลอกรายการแล้ว' : '✅ Copied!';
-        setTimeout(() => { btnEl.innerText = orig; }, 2200);
-    };
-
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-        navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopyText(text, done));
-    } else {
-        fallbackCopyText(text, done);
-    }
-}
-
-function fallbackCopyText(text, onDone) {
-    try {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        if (onDone) onDone();
-    } catch (e) {}
-}
-
 function startLicenseCheck(type) {
-    unlockMobileAudio();
     resetPrintGuideLock();
     forceStopAllMic();
     isAtHome = false;
     window.hasGreeted = true;
-    window.hasLiffGreeted = true;
     if (!isLiffMode() && personInFrameTime === null) personInFrameTime = Date.now();
     updateInteractionTime();
     const fbContainer = document.getElementById('feedback-container');
@@ -2322,7 +2206,7 @@ function startLicenseCheck(type) {
     const scrollZone = document.querySelector('.scroll-zone');
     if (scrollZone) scrollZone.scrollTo({ top: 0, behavior: 'smooth' });
 
-    if (!isLiffMode() && isThai) {
+    if (isThai) {
         playAudioLink("https://dlt-transport.github.io/sound/ใบขับขี่เดิมของท่าน_เป็นแบบไหนครับ.wav", () => { window.isBusy = false; });
     } else {
         speak(msg, () => { window.isBusy = false; });
@@ -2335,7 +2219,6 @@ function startLicenseCheck(type) {
 }
 
 function selectLicenseExpiry(type, period, baseType = '') {
-    unlockMobileAudio();
     resetPrintGuideLock();
     if (!isLiffMode() && personInFrameTime === null) personInFrameTime = Date.now();
     updateInteractionTime();
@@ -2352,7 +2235,7 @@ function selectLicenseExpiry(type, period, baseType = '') {
     const scrollZone = document.querySelector('.scroll-zone');
     if (scrollZone) scrollZone.scrollTo({ top: 0, behavior: 'smooth' });
 
-    if (!isLiffMode() && isThai) {
+    if (isThai) {
         playAudioLink("https://dlt-transport.github.io/sound/ใบขับขี่ของท่าน_หมดอายุหรือยังครับ.wav", () => { window.isBusy = false; });
     } else {
         speak(msg, () => { window.isBusy = false; });
@@ -2397,7 +2280,7 @@ function handlePrintGuideClick(btnEl, displayType, note, docsText, signature) {
 
     _printGuideInFlight = true;
     _lastPrintGuideSignature = signature;
-    _printGuideLockUntil = now + 20000;
+    _printGuideLockUntil = now + 20000; // กันกดซ้ำ 20 วินาที
 
     if (btnEl) {
         btnEl.disabled = true;
@@ -2426,7 +2309,9 @@ function handlePrintGuideClick(btnEl, displayType, note, docsText, signature) {
             : window.print();
 
         Promise.resolve(printJob)
-            .then(() => startAutoHome())
+            .then(() => {
+                startAutoHome();
+            })
             .catch((err) => {
                 console.error("Print guide error:", err);
                 resetPrintGuideLock();
@@ -2446,18 +2331,17 @@ function handlePrintGuideClick(btnEl, displayType, note, docsText, signature) {
 }
 
 function showLicenseChecklist(type, period, expiry, baseType = '') {
-    unlockMobileAudio();
     resetPrintGuideLock();
     if (!isLiffMode() && personInFrameTime === null) personInFrameTime = Date.now();
     updateInteractionTime();
     const fbContainer = document.getElementById('feedback-container');
     if (fbContainer) fbContainer.innerHTML = '';
 
-    const isLiff = isLiffMode();
-    sendGeccLog('NONG_NAMTANG', isLiff ? 'LINE_LIFF' : 'KIOSK', 'LICENSE_CHECK', `${type} (${expiry})`, 'BUTTON', 'SUCCESS');
+    sendGeccLog('NONG_NAMTANG', 'KIOSK', 'LICENSE_CHECK', `${type} (${expiry})`, 'BUTTON', 'SUCCESS');
     const isThai = window.currentLang === 'th';
     const displayType = formatLicenseTypeByLang(type, isThai);
 
+    // ล้างปุ่มตัวเลือกจากขั้นก่อนหน้าออก ไม่ให้ค้างด้านล่าง
     const faqContainer = document.getElementById('faq-container');
     if (faqContainer) faqContainer.innerHTML = '';
 
@@ -2506,7 +2390,6 @@ function showLicenseChecklist(type, period, expiry, baseType = '') {
     const homeBtnLabel  = isThai ? "🏠 กลับหน้าหลัก" : "🏠 Back to Home";
     const docsText = docs.join('\n');
     const signature = `${type}|${period}|${expiry}`;
-    const needsOnlineTraining = /e-Learning|อบรมออนไลน์|online training/i.test(note + ' ' + docsText);
 
     let checklistHTML = "";
     docs.forEach((d, idx) => {
@@ -2521,25 +2404,17 @@ function showLicenseChecklist(type, period, expiry, baseType = '') {
     const encodedRawType = encodeURIComponent(type || '');
     const encodedPeriod = encodeURIComponent(period || '');
     const encodedBaseType = encodeURIComponent(baseType || '');
-    const copyPayload = encodeURIComponent(`📋 เอกสารต่อใบขับขี่: ${displayType}\n💡 ${note}\n\nสิ่งที่ต้องเตรียม:\n- ${docs.join('\n- ')}`);
-
-    const primaryActionHtml = isLiff
-        ? `
-            ${needsOnlineTraining ? `<a href="https://www.dlt-elearning.com/" target="_blank" rel="noopener noreferrer" style="width:100%; box-sizing:border-box; text-align:center; padding:11px 14px; border-radius:10px; background:#00b894; color:#ffffff; font-family:'Sarabun',sans-serif; font-size:15px; font-weight:700; text-decoration:none;">🎓 ${isThai ? 'ไปหน้าอบรมออนไลน์ (DLT e-Learning)' : 'Open DLT e-Learning'}</a>` : ''}
-            <button type="button" onclick="copyChecklistText('${copyPayload}', this)" style="width:100%; padding:11px 14px; border-radius:10px; border:1.5px solid #0984e3; background:#eef7ff; color:#0984e3; font-family:'Sarabun',sans-serif; font-size:15px; font-weight:700; cursor:pointer;">📋 ${isThai ? 'คัดลอกรายการเอกสารเก็บไว้' : 'Copy Document Checklist'}</button>
-          `
-        : `<button type="button" id="btnPrintGuide" style="display:none;" onclick="handlePrintGuideClick(this, decodeURIComponent('${encodedType}'), decodeURIComponent('${encodedNote}'), decodeURIComponent('${encodedDocs}'), '${escapeHtmlSafe(signature)}')">${printBtnLabel}</button>`;
 
     const resultHTML = `
         <div class="checklist-card">
-            <strong style="font-size:20px;">${safeType}</strong><br>
+            <strong style="font-size:22px;">${safeType}</strong><br>
             <div style="background:#e8f0fe; color:#1a73e8; padding:12px; border-radius:8px; margin-top:10px; font-weight:bold;">💡 ${safeNote}</div>
-            <hr style="margin:14px 0; border:0; border-top:1px solid #eee;">
+            <hr style="margin:15px 0; border:0; border-top:1px solid #eee;">
             ${checklistHTML}
-            <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:14px; align-items:center;">
-                ${primaryActionHtml}
-                <button type="button" id="btnBackStepChecklist" onclick="resetPrintGuideLock(); selectLicenseExpiry(decodeURIComponent('${encodedRawType}'), decodeURIComponent('${encodedPeriod}'), decodeURIComponent('${encodedBaseType}'));" style="flex:1; padding:10px 14px; border-radius:10px; border:1.5px solid #b2bec3; background:#f8f9fa; color:#2d3436; font-family:'Sarabun',sans-serif; font-size:15px; font-weight:700; cursor:pointer;">${backBtnLabel}</button>
-                <button type="button" id="btnBackHomeChecklist" onclick="backToHomeKeepPerson();" style="flex:1; padding:10px 14px; border-radius:10px; border:1.5px solid #6c5ce7; background:#ffffff; color:#4834d4; font-family:'Sarabun',sans-serif; font-size:15px; font-weight:700; cursor:pointer;">${homeBtnLabel}</button>
+            <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; align-items:center;">
+                <button type="button" id="btnPrintGuide" style="display:none;" onclick="handlePrintGuideClick(this, decodeURIComponent('${encodedType}'), decodeURIComponent('${encodedNote}'), decodeURIComponent('${encodedDocs}'), '${escapeHtmlSafe(signature)}')">${printBtnLabel}</button>
+                <button type="button" id="btnBackStepChecklist" onclick="resetPrintGuideLock(); selectLicenseExpiry(decodeURIComponent('${encodedRawType}'), decodeURIComponent('${encodedPeriod}'), decodeURIComponent('${encodedBaseType}'));" style="flex:1; padding:10px 16px; border-radius:10px; border:1.5px solid #b2bec3; background:#f8f9fa; color:#2d3436; font-family:'Sarabun',sans-serif; font-size:15px; font-weight:700; cursor:pointer;">${backBtnLabel}</button>
+                <button type="button" id="btnBackHomeChecklist" onclick="backToHomeKeepPerson();" style="flex:1; padding:10px 16px; border-radius:10px; border:1.5px solid #6c5ce7; background:#ffffff; color:#4834d4; font-family:'Sarabun',sans-serif; font-size:15px; font-weight:700; cursor:pointer;">${homeBtnLabel}</button>
             </div>
         </div>`;
     displayResponse(resultHTML);
@@ -2547,13 +2422,8 @@ function showLicenseChecklist(type, period, expiry, baseType = '') {
     const scrollZone = document.querySelector('.scroll-zone');
     if (scrollZone) scrollZone.scrollTo({ top: 0, behavior: 'smooth' });
 
-    if (!isLiff && isThai) {
+    if (isThai) {
         playAudioLink("https://dlt-transport.github.io/sound/กรุณาตรวจสอบเอกสารให้ครบถ้วน_เพื่อพิมพ์ใบนำทางครับ.wav");
-    } else if (isLiff) {
-        const liffSpoken = isThai
-            ? `${displayType} ${note} กรุณาเตรียมเอกสารตามรายการด้านล่างได้เลยครับ`
-            : `${displayType}. ${note}. Please prepare the documents listed below.`;
-        speak(liffSpoken, () => { window.isBusy = false; });
     } else {
         speak("Please check all items to print your guide.");
     }
@@ -2561,222 +2431,13 @@ function showLicenseChecklist(type, period, expiry, baseType = '') {
 
 function checkChecklist() {
     updateInteractionTime();
-    if (_printGuideInFlight) return;
+    if (_printGuideInFlight) return; // 🛑 กันเผลอแตะติ๊กออกระหว่างกำลังส่งพิมพ์
     const checks = document.querySelectorAll('.doc-check');
     const printBtn = document.getElementById('btnPrintGuide');
     if (!printBtn) return;
     const allChecked = checks.length > 0 && Array.from(checks).every(c => c.checked);
     if (allChecked) { printBtn.classList.add('show-btn'); printBtn.style.setProperty('display', 'block', 'important'); }
     else { printBtn.classList.remove('show-btn'); printBtn.style.setProperty('display', 'none', 'important'); }
-}
-
-// =========================================================================
-// 🧮 เครื่องมือช่วยเช็กภาษีรถ / ตรอ. / ม.79 แบบโต้ตอบ (ใช้ได้ทั้ง Kiosk & LIFF)
-// =========================================================================
-
-function startTaxChecker() {
-    unlockMobileAudio();
-    resetPrintGuideLock();
-    forceStopAllMic();
-    isAtHome = false;
-    window.hasGreeted = true;
-    window.hasLiffGreeted = true;
-    if (!isLiffMode() && personInFrameTime === null) personInFrameTime = Date.now();
-    updateInteractionTime();
-    const fbContainer = document.getElementById('feedback-container');
-    if (fbContainer) fbContainer.innerHTML = '';
-
-    const isTh = window.currentLang === 'th';
-    const msg = isTh
-        ? "🧮 เช็กเงื่อนไขต่อภาษี / ตรอ. / ม.79 — กรุณาเลือกประเภทรถของท่านครับ:"
-        : "🧮 Vehicle Tax & Inspection Checker — Please select your vehicle type:";
-    displayResponse(msg);
-
-    const scrollZone = document.querySelector('.scroll-zone');
-    if (scrollZone) scrollZone.scrollTo({ top: 0, behavior: 'smooth' });
-
-    speak(isTh ? "กรุณาเลือกประเภทรถที่ต้องการเช็กภาษีได้เลยครับ" : "Please select your vehicle type.", () => { window.isBusy = false; });
-
-    renderOptionButtons([
-        { th: "🚗 รถยนต์ส่วนบุคคล (เก๋ง / กระบะ / ตู้)", en: "🚗 Personal Car / Pickup / Van", action: () => selectTaxStatus('car'), borderColor: "#6c5ce7" },
-        { th: "🏍️ รถจักรยานยนต์", en: "🏍️ Motorcycle", action: () => selectTaxStatus('moto'), borderColor: "#00b894" },
-        { th: "🚛 รถบรรทุก / รถขนส่ง", en: "🚛 Truck / Commercial Vehicle", action: () => selectTaxStatus('truck'), borderColor: "#e17055" }
-    ], { showHome: true });
-}
-
-function selectTaxStatus(vehicleType) {
-    unlockMobileAudio();
-    resetPrintGuideLock();
-    if (!isLiffMode() && personInFrameTime === null) personInFrameTime = Date.now();
-    updateInteractionTime();
-
-    const isTh = window.currentLang === 'th';
-    const vLabel = vehicleType === 'car'
-        ? (isTh ? 'รถยนต์ส่วนบุคคล' : 'Personal Car')
-        : (vehicleType === 'moto' ? (isTh ? 'รถจักรยานยนต์' : 'Motorcycle') : (isTh ? 'รถบรรทุก/ขนส่ง' : 'Truck/Commercial'));
-
-    const msg = isTh
-        ? `${vLabel}ของท่าน มีอายุรถหรือสถานะภาษีแบบไหนครับ?`
-        : `What is the age or tax status of your ${vLabel}?`;
-    displayResponse(msg);
-
-    const scrollZone = document.querySelector('.scroll-zone');
-    if (scrollZone) scrollZone.scrollTo({ top: 0, behavior: 'smooth' });
-
-    speak(msg, () => { window.isBusy = false; });
-
-    let options = [];
-    if (vehicleType === 'car') {
-        options = [
-            { th: "✅ อายุไม่เกิน 7 ปี (ไม่ขาด / ขาดไม่เกิน 1 ปี)", en: "✅ Under 7 years old (Valid / <1 yr overdue)", action: () => showTaxResult('car', 'new_ok'), borderColor: "#28a745" },
-            { th: "🔍 อายุเกิน 7 ปี (ไม่ขาด / ขาดไม่เกิน 1 ปี)", en: "🔍 Over 7 years old (Valid / <1 yr overdue)", action: () => showTaxResult('car', 'old_ok'), borderColor: "#0984e3" },
-            { th: "⚠️ ภาษีขาดเกิน 1 ปี (ไม่เกิน 3 ปี)", en: "⚠️ Tax overdue 1-3 years", action: () => showTaxResult('car', 'over1'), borderColor: "#ffc107" },
-            { th: "🚨 ภาษีขาดเกิน 3 ปี (ทะเบียนระงับ ม.79)", en: "🚨 Tax overdue over 3 years (Suspended)", action: () => showTaxResult('car', 'over3'), borderColor: "#dc3545" }
-        ];
-    } else if (vehicleType === 'moto') {
-        options = [
-            { th: "✅ อายุไม่เกิน 5 ปี (ไม่ขาด / ขาดไม่เกิน 1 ปี)", en: "✅ Under 5 years old (Valid / <1 yr overdue)", action: () => showTaxResult('moto', 'new_ok'), borderColor: "#28a745" },
-            { th: "🔍 อายุเกิน 5 ปี (ไม่ขาด / ขาดไม่เกิน 1 ปี)", en: "🔍 Over 5 years old (Valid / <1 yr overdue)", action: () => showTaxResult('moto', 'old_ok'), borderColor: "#0984e3" },
-            { th: "⚠️ ภาษีขาดเกิน 1 ปี (ไม่เกิน 3 ปี)", en: "⚠️ Tax overdue 1-3 years", action: () => showTaxResult('moto', 'over1'), borderColor: "#ffc107" },
-            { th: "🚨 ภาษีขาดเกิน 3 ปี (ทะเบียนระงับ ม.79)", en: "🚨 Tax overdue over 3 years (Suspended)", action: () => showTaxResult('moto', 'over3'), borderColor: "#dc3545" }
-        ];
-    } else {
-        options = [
-            { th: "✅ ภาษีไม่ขาด / ขาดไม่เกิน 1 ปี", en: "✅ Valid / Under 1 year overdue", action: () => showTaxResult('truck', 'normal'), borderColor: "#28a745" },
-            { th: "⚠️ ภาษีขาดเกิน 1 ปี (ไม่เกิน 3 ปี)", en: "⚠️ Tax overdue 1-3 years", action: () => showTaxResult('truck', 'over1'), borderColor: "#ffc107" },
-            { th: "🚨 ภาษีขาดเกิน 3 ปี (ทะเบียนระงับ)", en: "🚨 Tax overdue over 3 years (Suspended)", action: () => showTaxResult('truck', 'over3'), borderColor: "#dc3545" }
-        ];
-    }
-
-    renderOptionButtons(options, {
-        showHome: true,
-        backAction: () => startTaxChecker()
-    });
-}
-
-function showTaxResult(vehicleType, status) {
-    unlockMobileAudio();
-    resetPrintGuideLock();
-    if (!isLiffMode() && personInFrameTime === null) personInFrameTime = Date.now();
-    updateInteractionTime();
-    const fbContainer = document.getElementById('feedback-container');
-    if (fbContainer) fbContainer.innerHTML = '';
-    const faqContainer = document.getElementById('faq-container');
-    if (faqContainer) faqContainer.innerHTML = '';
-
-    const isTh = window.currentLang === 'th';
-    const isLiff = isLiffMode();
-    sendGeccLog('NONG_NAMTANG', isLiff ? 'LINE_LIFF' : 'KIOSK', 'TAX_CHECK', `${vehicleType}:${status}`, 'BUTTON', 'SUCCESS');
-
-    let title = '', inspectText = '', channelText = '', note = '', docs = [], canOnline = false, needsDltInspect = false;
-
-    if (vehicleType === 'car' || vehicleType === 'moto') {
-        const isCar = vehicleType === 'car';
-        const vName = isCar ? (isTh ? 'รถยนต์ส่วนบุคคล' : 'Personal Car') : (isTh ? 'รถจักรยานยนต์' : 'Motorcycle');
-        const ageLimit = isCar ? 7 : 5;
-
-        if (status === 'new_ok') {
-            title = isTh ? `${vName} (อายุไม่เกิน ${ageLimit} ปี)` : `${vName} (Under ${ageLimit} yrs)`;
-            inspectText = isTh ? 'ไม่ต้องตรวจสภาพ ตรอ. (ยกเว้นรถติดแก๊สต้องมีใบรับรองตรวจถัง)' : 'No inspection required (except LPG/CNG vehicles)';
-            channelText = isTh ? 'ต่อออนไลน์ได้ทันที หรือที่สำนักงานขนส่งทั่วประเทศ' : 'Eligible for online renewal or any DLT office';
-            note = isTh ? 'ต่อล่วงหน้าได้ 90 วัน • หากขาดต่อมีเงินเพิ่มร้อยละ 1 ต่อเดือน' : 'Can renew up to 90 days in advance • 1%/month late surcharge';
-            docs = isTh
-                ? ['สมุดคู่มือจดทะเบียนรถ (ตัวจริงหรือสำเนา)', 'พ.ร.บ. ที่ยังไม่หมดอายุ']
-                : ['Vehicle Registration Book (original or copy)', 'Valid Compulsory Insurance (Por Ror Bor)'];
-            canOnline = true;
-        } else if (status === 'old_ok') {
-            title = isTh ? `${vName} (อายุเกิน ${ageLimit} ปี)` : `${vName} (Over ${ageLimit} yrs)`;
-            inspectText = isTh ? 'ต้องนำรถตรวจสภาพที่ ตรอ. ก่อนต่อภาษี (ผลตรวจใช้ได้ 3 เดือน)' : 'Must pass inspection at a private inspection center (Tor Ror Or)';
-            channelText = isTh ? 'เมื่อตรวจ ตรอ. และมี พ.ร.บ. แล้ว ต่อออนไลน์หรือที่สำนักงานขนส่งได้' : 'After inspection, renew online or at any DLT office';
-            note = isTh ? 'หากรถติดแก๊ส LPG/CNG ต้องมีใบรับรองการตรวจและทดสอบถังแก๊สด้วย' : 'LPG/CNG vehicles also require a valid gas tank inspection certificate';
-            docs = isTh
-                ? ['สมุดคู่มือจดทะเบียนรถ (ตัวจริงหรือสำเนา)', 'ใบรับรองการตรวจสภาพรถ (ตรอ.)', 'พ.ร.บ. ที่ยังไม่หมดอายุ']
-                : ['Vehicle Registration Book (original or copy)', 'Inspection Certificate (Tor Ror Or)', 'Valid Compulsory Insurance'];
-            canOnline = true;
-        } else if (status === 'over1') {
-            title = isTh ? `${vName} (ภาษีขาดเกิน 1–3 ปี)` : `${vName} (Overdue 1–3 yrs)`;
-            inspectText = isTh ? 'ต้องตรวจสภาพรถ (ตรอ. หรือสำนักงานขนส่ง) ไม่ว่ารถจะอายุกี่ปี' : 'Vehicle inspection required regardless of vehicle age';
-            channelText = isTh ? 'ยื่นต่อภาษีได้ที่สำนักงานขนส่ง (ชำระภาษีย้อนหลัง + เงินเพิ่มร้อยละ 1/เดือน)' : 'Renew at DLT office (back tax + 1%/month surcharge)';
-            note = isTh ? 'รีบต่อก่อนครบ 3 ปี เพื่อไม่ให้ทะเบียนถูกระงับตาม ม.79 ครับ' : 'Renew before 3 years overdue to avoid registration suspension';
-            docs = isTh
-                ? ['สมุดคู่มือจดทะเบียนรถ (ตัวจริงหรือสำเนา)', 'ใบรับรองการตรวจสภาพรถ (ตรอ.)', 'พ.ร.บ. ที่ยังไม่หมดอายุ']
-                : ['Vehicle Registration Book', 'Inspection Certificate', 'Valid Compulsory Insurance'];
-            needsDltInspect = true;
-        } else {
-            title = isTh ? `${vName} (ขาดเกิน 3 ปี • ระงับทะเบียน ม.79)` : `${vName} (Over 3 yrs • Suspended)`;
-            inspectText = isTh ? 'ต้องนำรถมาตรวจสภาพที่สำนักงานขนส่ง เพื่อขอจดทะเบียนใหม่' : 'Must bring vehicle to DLT office for inspection and re-registration';
-            channelText = isTh ? 'ต้องมาดำเนินการที่สำนักงานขนส่งเท่านั้น (ไม่สามารถต่อออนไลน์ได้)' : 'Must apply in person at DLT office (cannot renew online)';
-            note = isTh ? 'ขั้นตอน: 1) แจ้งเลิกใช้รถและชำระภาษีย้อนหลัง+เงินเพิ่ม 2) นำรถตรวจสภาพจดทะเบียนใหม่ (ได้ป้ายใหม่)' : 'Steps: 1) Settle back tax & cancel suspended plate 2) Inspect vehicle and re-register';
-            docs = isTh
-                ? ['สมุดคู่มือจดทะเบียนรถ (ตัวจริง)', 'บัตรประชาชนเจ้าของรถ (ตัวจริง)', 'แผ่นป้ายทะเบียนเดิม (ถ้าหายแจ้งบันทึกถ้อยคำที่ขนส่ง)', 'พ.ร.บ. ฉบับใหม่ (สำหรับการจดทะเบียนใหม่)', 'หนังสือมอบอำนาจติดอากร 10 บาท + สำเนาบัตร (กรณีมอบอำนาจ)']
-                : ['Original Registration Book', 'Owner ID Card', 'Original License Plate', 'New Compulsory Insurance', 'Power of Attorney (if applying by proxy)'];
-            needsDltInspect = true;
-        }
-    } else {
-        const vName = isTh ? 'รถบรรทุก / รถขนส่ง' : 'Truck / Commercial Vehicle';
-        if (status === 'over3') {
-            title = isTh ? `${vName} (ภาษีขาดเกิน 3 ปี)` : `${vName} (Overdue >3 yrs)`;
-            inspectText = isTh ? 'ต้องนำรถมาตรวจสภาพที่สำนักงานขนส่ง และติดต่อกลุ่มงานทะเบียน/ประกอบการ' : 'Must inspect at DLT office and contact registration/permit counter';
-            channelText = isTh ? 'ดำเนินการที่สำนักงานขนส่งในเขตพื้นที่จดทะเบียน' : 'Apply at registered DLT office';
-            note = isTh ? 'ต้องชำระภาษีย้อนหลังพร้อมเงินเพิ่ม และดำเนินการด้านใบอนุญาตประกอบการให้เรียบร้อย' : 'Back tax, surcharge, and transport permit verification required';
-            docs = isTh
-                ? ['สมุดคู่มือจดทะเบียนรถ (ตัวจริง)', 'พ.ร.บ. ที่ยังไม่หมดอายุ', 'หลักฐานการตรวจสภาพรถ', 'สำเนาใบอนุญาตประกอบการขนส่ง', 'บัตรประชาชนเจ้าของรถ / หนังสือรับรองนิติบุคคล']
-                : ['Original Registration Book', 'Valid Insurance', 'Inspection Proof', 'Transport Business Permit Copy', 'Owner ID / Company Certificate'];
-            needsDltInspect = true;
-        } else {
-            title = status === 'over1'
-                ? (isTh ? `${vName} (ภาษีขาดเกิน 1–3 ปี)` : `${vName} (Overdue 1–3 yrs)`)
-                : (isTh ? `${vName} (ต่อภาษีประจำปี)` : `${vName} (Annual Tax)`);
-            inspectText = isTh ? 'ต้องตรวจสภาพรถตามรอบที่สำนักงานขนส่ง หรือสถานตรวจสภาพรถที่ได้รับอนุญาต' : 'Inspection required at DLT office or accredited station';
-            channelText = isTh ? 'ยื่นชำระภาษีได้ที่สำนักงานขนส่ง (หากขาดต่อมีเงินเพิ่มร้อยละ 1 ต่อเดือน)' : 'Pay tax at DLT office (1%/month surcharge if overdue)';
-            note = isTh ? 'กรุณาตรวจสอบวันสิ้นอายุใบอนุญาตประกอบการขนส่งและ พ.ร.บ. ให้พร้อมก่อนยื่นครับ' : 'Ensure transport permit and insurance are valid before applying';
-            docs = isTh
-                ? ['สมุดคู่มือจดทะเบียนรถ', 'พ.ร.บ. ที่ยังไม่หมดอายุ', 'หลักฐานการตรวจสภาพรถ (กรณีครบกำหนดตรวจ)', 'สำเนาใบอนุญาตประกอบการขนส่ง (ถ้ามี)']
-                : ['Registration Book', 'Valid Insurance', 'Inspection Certificate (if due)', 'Transport Permit Copy (if applicable)'];
-            needsDltInspect = true;
-        }
-    }
-
-    const docsHtml = docs.map((d, idx) =>
-        `<div class="check-item" onclick="document.getElementById('tax-chk-${idx}').click()"><input type="checkbox" id="tax-chk-${idx}" onclick="event.stopPropagation()"><label>${escapeHtmlSafe(d)}</label></div>`
-    ).join('');
-
-    const copyPayload = encodeURIComponent(`🧮 ผลเช็กภาษีรถ: ${title}\n🔍 การตรวจสภาพ: ${inspectText}\n📍 ช่องทาง: ${channelText}\n💡 หมายเหตุ: ${note}\n\nเอกสารที่ต้องเตรียม:\n- ${docs.join('\n- ')}`);
-
-    const actionButtonsHtml = isLiff
-        ? `
-            ${canOnline ? `<a href="https://eservice.dlt.go.th/" target="_blank" rel="noopener noreferrer" style="width:100%; box-sizing:border-box; text-align:center; padding:11px 14px; border-radius:10px; background:#00b894; color:#ffffff; font-family:'Sarabun',sans-serif; font-size:15px; font-weight:700; text-decoration:none;">🌐 ${isTh ? 'ต่อภาษีออนไลน์ (eservice.dlt.go.th)' : 'Renew Online (DLT e-Service)'}</a>` : ''}
-            <button type="button" onclick="copyChecklistText('${copyPayload}', this)" style="width:100%; padding:11px 14px; border-radius:10px; border:1.5px solid #0984e3; background:#eef7ff; color:#0984e3; font-family:'Sarabun',sans-serif; font-size:15px; font-weight:700; cursor:pointer;">📋 ${isTh ? 'คัดลอกรายการเอกสารเก็บไว้' : 'Copy Document Checklist'}</button>
-          `
-        : (needsDltInspect && typeof openQueueModal === 'function'
-            ? `<button type="button" onclick="openQueueModal()" style="width:100%; padding:12px 14px; border-radius:10px; border:none; background:#00b894; color:#ffffff; font-family:'Sarabun',sans-serif; font-size:16px; font-weight:700; cursor:pointer;">🎟️ ${isTh ? 'รับบัตรคิวงานตรวจสภาพรถ' : 'Get Vehicle Inspection Queue'}</button>`
-            : '');
-
-    const resultHTML = `
-        <div class="checklist-card">
-            <strong style="font-size:20px; color:#0984e3;">🧮 ${escapeHtmlSafe(title)}</strong>
-            <div style="background:#eef7ff; color:#0c5460; padding:10px 12px; border-radius:8px; margin-top:10px; font-size:15px; line-height:1.5;">
-                <div><b>🔍 ${isTh ? 'การตรวจสภาพ:' : 'Inspection:'}</b> ${escapeHtmlSafe(inspectText)}</div>
-                <div><b>📍 ${isTh ? 'ช่องทาง:' : 'Channel:'}</b> ${escapeHtmlSafe(channelText)}</div>
-                <div style="margin-top:4px; color:#4834d4;"><b>💡 ${isTh ? 'หมายเหตุ:' : 'Note:'}</b> ${escapeHtmlSafe(note)}</div>
-            </div>
-            <hr style="margin:12px 0; border:0; border-top:1px solid #eee;">
-            ${docsHtml}
-            <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:14px; align-items:center;">
-                ${actionButtonsHtml}
-                <button type="button" onclick="selectTaxStatus('${vehicleType}')" style="flex:1; padding:10px 14px; border-radius:10px; border:1.5px solid #b2bec3; background:#f8f9fa; color:#2d3436; font-family:'Sarabun',sans-serif; font-size:15px; font-weight:700; cursor:pointer;">${isTh ? '⬅️ ย้อนกลับ' : '⬅️ Back'}</button>
-                <button type="button" onclick="backToHomeKeepPerson()" style="flex:1; padding:10px 14px; border-radius:10px; border:1.5px solid #6c5ce7; background:#ffffff; color:#4834d4; font-family:'Sarabun',sans-serif; font-size:15px; font-weight:700; cursor:pointer;">${isTh ? '🏠 กลับหน้าหลัก' : '🏠 Back to Home'}</button>
-            </div>
-        </div>`;
-
-    displayResponse(resultHTML);
-    const scrollZone = document.querySelector('.scroll-zone');
-    if (scrollZone) scrollZone.scrollTo({ top: 0, behavior: 'smooth' });
-
-    const spokenSummary = isTh
-        ? `${title} ${inspectText} ${channelText}`
-        : `${title}. ${inspectText}. ${channelText}`;
-    speak(spokenSummary, () => { window.isBusy = false; });
 }
 
 function updateInteractionTime() {
@@ -2825,7 +2486,6 @@ function getResponse(userQuery) {
     isAtHome = false;
     window.hasGreeted = true;
     window.hasLiffGreeted = true;
-    if (!isLiffMode() && personInFrameTime === null) personInFrameTime = Date.now();
     updateInteractionTime();
     window.isBusy = true;
     updateLottie('thinking');
@@ -2834,14 +2494,12 @@ function getResponse(userQuery) {
     const isLicense = query.includes("ใบขับขี่") || query.includes("license");
     const isRenew = query.includes("ต่อ") || query.includes("renew");
 
+    // ฝั่งตู้คีออสก์: ดักถามเฉพาะกรณีถามกว้างๆ ไม่ไปดักคำถามเฉพาะทาง (รถบรรทุก, 2 ปี, วันเวลา, จองคิว ฯลฯ)
     const hasSpecificRenewDetail = /(ชั่วคราว|2\s*ปี|5\s*ปี|ทุกประเภท|ขนส่ง|รถบรรทุก|สาธารณะ|ท\.?\s*[1-4]|บ\.?\s*[1-4]|วันไหน|กี่โมง|เปิดรับ|จองคิว|กี่บาท|ค่าธรรมเนียม|อบรม|หมดอายุ|ขาดเกิน|temporary|2\s*year|5\s*year|truck|public)/i.test(query);
     if (!isLiffMode() && isLicense && isRenew && !hasSpecificRenewDetail) {
         forceStopAllMic();
         const askMsg = (window.currentLang === 'th') ? "ใบขับขี่ของท่านเป็นแบบชั่วคราว หรือแบบ 5 ปีครับ?" : "Is it Temporary or 5-year?";
         displayResponse(askMsg);
-
-        const scrollZone = document.querySelector('.scroll-zone');
-        if (scrollZone) scrollZone.scrollTo({ top: 0, behavior: 'smooth' });
 
         if (window.currentLang === 'th') {
             playAudioLink("https://dlt-transport.github.io/sound/ใบขับขี่ของท่านเป็นแบบชั่วคราวหรือแบบ5ปีครับ.wav", () => {
@@ -2865,12 +2523,14 @@ function getResponse(userQuery) {
 
         if (result.type === 'DIRECT') {
             displayResponse(result.speakText);
+            if (scrollZone && isLiffMode()) scrollZone.scrollTo({ top: 0, behavior: 'smooth' });
             speak(result.speakText, () => { window.isBusy = false; });
             return;
         }
 
         if (result.type === 'CLARIFY' || result.type === 'SUGGEST') {
             renderInlineSuggestionCard(result.message, result.suggestions);
+            if (scrollZone && isLiffMode()) scrollZone.scrollTo({ top: 0, behavior: 'smooth' });
             speak(result.message, () => { window.isBusy = false; });
             return;
         }
@@ -2885,11 +2545,12 @@ function getResponse(userQuery) {
             sendGeccLog('NONG_NAMTANG', currentChannel, 'QA_AI', result.label || 'MATCH', currentInputMethod, 'SUCCESS');
 
             if (result.focused) {
-                renderFocusedResponseCard(result.focused, result.answer, result.subIntent, result.label, result.altSuggestion, result.relatedTopic);
+                renderFocusedResponseCard(result.focused, result.answer, result.subIntent, result.label, result.altSuggestion);
             } else {
-                renderFullResponseCard(result.answer, result.label, result.altSuggestion, result.relatedTopic);
+                renderFullResponseCard(result.answer, result.label, result.altSuggestion);
             }
 
+            if (scrollZone && isLiffMode()) scrollZone.scrollTo({ top: 0, behavior: 'smooth' });
             if (isLiffMode()) renderFeedbackButtons();
 
             const speechContent = result.focused || result.answer;
@@ -2900,6 +2561,7 @@ function getResponse(userQuery) {
             return;
         }
 
+        // จุดนี้จะทำงานเฉพาะกรณี NO_MATCH เท่านั้น (ไม่ซ้อนใน MATCH แล้ว)
         sendGeccLog('NONG_NAMTANG', currentChannel, 'QA_AI', userQuery, currentInputMethod, 'NO_MATCH');
         const noDataMsg = renderNoMatchCard();
 
@@ -2956,17 +2618,10 @@ function cleanLineForSpeech(line) {
             .replace(/(\d+)\s*-\s*(\d+)\s*(ปี|เดือน|วัน|ชั่วโมง|นาที)/g, '$1 ถึง $2 $3')
             .replace(/พ\.ร\.บ\./g, 'พระราชบัญญัติ')
             .replace(/ตรอ\./g, 'ตรอ')
-            // 🟢 แปลง URL และชื่อเฉพาะก่อนคำว่า DLT เพื่อไม่ให้คำว่า DLT ไปแปลงกลางลิงก์
-            .replace(/https?:\/\/eservice\.dlt\.go\.th|eservice\.dlt\.go\.th/gi, 'เว็บไซต์ อีเซอร์วิส ของกรมการขนส่งทางบก')
-            .replace(/https?:\/\/licrenew\.dlt\.go\.th|licrenew\.dlt\.go\.th/gi, 'เว็บไซต์ต่อใบขับขี่ออนไลน์ของกรมการขนส่งทางบก')
-            .replace(/https?:\/\/emedcert\.dlt\.go\.th|emedcert\.dlt\.go\.th/gi, 'ระบบใบรับรองแพทย์อิเล็กทรอนิกส์ของกรมการขนส่งทางบก')
-            .replace(/https?:\/\/www\.dlt-elearning\.com|dlt-elearning\.com/gi, 'เว็บไซต์อบรมออนไลน์ ดีแอลที อีเลิร์นนิ่ง')
+            .replace(/eservice\.dlt\.go\.th/gi, 'เว็บไซต์ อีเซอร์วิส ของกรมการขนส่งทางบก')
             .replace(/DLT\s*Vehicle\s*Tax\s*Plus/gi, 'ดีแอลที วีฮิเคิล แท็กซ์ พลัส')
             .replace(/Transport\s*Safety\s*Manager/gi, 'ทรานสปอร์ต เซฟตี้ เมเนเจอร์')
-            .replace(/\bTSMThai\b/gi, 'ที เอส เอ็ม ไทย')
             .replace(/\bTSM\b/gi, 'ที เอส เอ็ม')
-            .replace(/\bThaiD\b/gi, 'ไทยดี')
-            .replace(/\bEMS\b/gi, 'อี เอ็ม เอส')
             .replace(/Walk-in/gi, 'วอล์กอิน')
             .replace(/ขส\.บ\.11/g, 'ขอ สอ บอ สิบเอ็ด')
             .replace(/ขส\.บ\.\d+/g, 'เอกสารขนส่ง')
@@ -2987,11 +2642,17 @@ function cleanLineForSpeech(line) {
             .replace(/ท\.(\d+)/g, 'ท $1')
             .replace(/วัน\s*เดือน\s*ปีเกิด/g, 'วันเดือนปีเกิด')
             .replace(/ชื่อ\s*ชื่อสกุล/g, 'ชื่อและนามสกุล')
+            .replace(/https?:\/\/licrenew\.dlt\.go\.th/gi, 'เว็บไซต์ต่อใบขับขี่ออนไลน์ของกรมการขนส่งทางบก')
+            .replace(/https?:\/\/emedcert\.dlt\.go\.th/gi, 'ระบบใบรับรองแพทย์อิเล็กทรอนิกส์ของกรมการขนส่งทางบก')
+            .replace(/\bTSMThai\b/gi, 'ที เอส เอ็ม ไทย')
+            .replace(/\bThaiD\b/gi, 'ไทยดี')
+            .replace(/\bEMS\b/gi, 'อี เอ็ม เอส')
             .replace(/043-706-829/g, 'ศูนย์ สี่ สาม เจ็ด ศูนย์ หก แปด สอง เก้า');
     }
 
     return s
         .replace(/LPG|CNG|NGV/g, match => match.split('').join(' '))
+        // 🟢 นับตัวเลขเลยไม่ต้องมีคำว่า "ข้อ" และลบจุด/วงเล็บปิดหลังเลขออกไม่ให้สะดุด
         .replace(/^\s*(\d+(?:\.\d+)?)\s*[.)](?!\d)\s*/g, '$1 ')
         .replace(/^\s*[-•]\s*/g, '')
         .replace(/\s*[:/]\s*/g, ' ')
@@ -3504,9 +3165,7 @@ function updateLottie(state) {
 
 function displayResponse(text) {
     const responseEl = document.getElementById('response-text');
-    if (!responseEl) return;
-    const str = String(text || '');
-    responseEl.innerHTML = /<[a-z][\s\S]*>/i.test(str) ? str : str.replace(/\n/g, '<br>');
+    if (responseEl) responseEl.innerHTML = text.replace(/\n/g, '<br>');
 }
 
 // --- โหลด Database ---
@@ -3693,7 +3352,6 @@ const KIOSK_UI_TH_TO_EN = {
     'พิมพ์สำเนาบัตรประชาชน': 'Print ID Card Copy',
     'รับบัตรคิวงานตรวจสภาพรถ': 'Vehicle Inspection Queue',
     'กรอกแบบฟอร์มคำขออัตโนมัติ': 'Auto-Fill Application Form',
-    'ระบบคัดกรองเอกสารและเช็กภาษี:': 'License & Tax Checker:',
     'ระบบคัดกรองเอกสารต่อใบขับขี่:': 'License Renewal Document Checker:',
     'ระบบคัดกรองเอกสารต่อใบขับขี่': 'License Renewal Document Checker',
     'ใบขับขี่': "Driver's License",
@@ -3701,8 +3359,6 @@ const KIOSK_UI_TH_TO_EN = {
     'มอเตอร์ไซค์': 'Motorcycle',
     'รถจักรยานยนต์': 'Motorcycle',
     'รถบรรทุก': 'Truck',
-    'เช็กภาษี / ตรอ.': 'Tax & Inspection',
-    'ต่อภาษี / ม.79': 'Tax / Sec. 79',
     'วันคริสมาสต์': 'Christmas',
     'วันคริสต์มาส': 'Christmas',
     'วันลอยกระทง': 'Loy Krathong',
