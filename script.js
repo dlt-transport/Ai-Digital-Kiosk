@@ -1,5 +1,5 @@
 /**
- * 🚀 สมองกลน้องนำทาง - Ultimate Hybrid Version (v5.7 Sandbox Smart Intelligence)
+ * 🚀 สมองกลน้องนำทาง - Ultimate Hybrid Version (v5.9 Sandbox Smart Intelligence)
  * + [KIOSK-PC] คงโครงสร้างและฟีเจอร์ฝั่งตู้คีออสก์ Windows เดิมครบ 100% (Face-API, WAV/MP3, WakeWord, คัดกรองใบขับขี่, คิว, ฟอร์ม, แปลการ์ด TH/EN)
  * + [MOBILE/TABLET & LIFF] ใช้เสียง ResponsiveVoice โทนเดียวทั้งทักทายและตอบคำถาม (แก้ปัญหาแท็บเล็ตไม่อ่านเสียง),
  *                          แยกความเร็วทักทายกับตอบคำถาม, อ่านต่อเนื่องเป็นก้อนเดียว และตัดคำว่า "ข้อ" ออกแล้ว
@@ -134,7 +134,7 @@ function loadDatabaseFromCache() {
     try {
         localStorage.removeItem('nongnamtang_db_cache_v1');
         localStorage.removeItem('nongnamtang_db_cache_v2');
-        localStorage.removeItem('nongnamtang_db_cache_v3');
+        localStorage.removeItem('nongnamtang_db_cache_v4');
         const raw = localStorage.getItem(DB_CACHE_KEY);
         if (!raw) return null;
         const parsed = JSON.parse(raw);
@@ -1639,7 +1639,9 @@ function completeLoading() {
                 window.isBusy = false;
                 window.hasGreeted = false;
                 window.allowWakeWord = false;
-                const homeMsg = (window.currentLang === 'th' ? "กดปุ่มไมค์เพื่อสอบถามข้อมูลได้เลยครับ" : "Please tap the microphone.");
+                const homeMsg = (window.currentLang === 'th'
+                    ? "เลือกบริการที่ต้องการ หรือกดปุ่มไมค์สอบถามได้เลยครับ"
+                    : "Please select a service or tap the microphone.");
                 displayResponse(homeMsg);
                 renderFAQButtons();
                 if (typeof applyFestivalThemeFromSheet === 'function') applyFestivalThemeFromSheet();
@@ -1925,6 +1927,7 @@ function resetToHome() {
     if (queueModal) queueModal.style.display = 'none';
     window.isQueueOpen = false;
 
+    resetPrintGuideLock();
     stopAllSpeech();
     forceStopAllMic();
     forceUnmute();
@@ -1938,7 +1941,9 @@ function resetToHome() {
 
     const fbContainer = document.getElementById('feedback-container');
     if (fbContainer) fbContainer.innerHTML = '';
-    displayResponse(window.currentLang === 'th' ? "กดปุ่มไมค์เพื่อสอบถามข้อมูลได้เลยครับ" : "Please tap the microphone.");
+    displayResponse(window.currentLang === 'th'
+        ? "เลือกบริการที่ต้องการ หรือกดปุ่มไมค์สอบถามได้เลยครับ"
+        : "Please select a service or tap the microphone.");
     renderFAQButtons();
     if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
 }
@@ -1951,14 +1956,27 @@ function backToHomeKeepPerson() {
     window._smartContext = null;
     window._lastMatchMeta = null;
     isAtHome = true;
+
+    // 🟢 กันบั๊กกล้องไม่ทักคนถัดไป หากผู้ใช้กดปุ่มก่อน Face-API จับหน้าได้
+    if (!isLiffMode()) {
+        if (personInFrameTime === null) personInFrameTime = Date.now();
+        lastSeenTime = Date.now();
+    }
+
     const idCardPrintDiv = document.getElementById('id-card-copy-print');
     if (idCardPrintDiv) idCardPrintDiv.style.display = 'none';
     document.body.classList.remove('print-mode-idcard');
     const fbContainer = document.getElementById('feedback-container');
     if (fbContainer) fbContainer.innerHTML = '';
-    displayResponse(window.currentLang === 'th' ? "กดปุ่มไมค์เพื่อสอบถามข้อมูลได้เลยครับ" : "Please tap the microphone.");
+    displayResponse(window.currentLang === 'th'
+        ? "เลือกบริการที่ต้องการ หรือกดปุ่มไมค์สอบถามได้เลยครับ"
+        : "Please select a service or tap the microphone.");
     renderFAQButtons();
     updateLottie('idle');
+
+    const scrollZone = document.querySelector('.scroll-zone');
+    if (scrollZone) scrollZone.scrollTo({ top: 0, behavior: 'smooth' });
+
     if (!isLiffMode()) {
         window.allowWakeWord = true;
         startWakeWord();
@@ -2039,6 +2057,7 @@ async function detectPerson() {
                             const queueModal = document.getElementById('queueModal');
                             if (queueModal) queueModal.style.display = 'none';
                             window.isQueueOpen = false;
+                            resetPrintGuideLock();
                             stopAllSpeech();
                             forceStopAllMic();
                             personInFrameTime = null;
@@ -2050,7 +2069,9 @@ async function detectPerson() {
                             isAtHome = true;
                             const fbContainer = document.getElementById('feedback-container');
                             if (fbContainer) fbContainer.innerHTML = '';
-                            displayResponse(window.currentLang === 'th' ? "กดปุ่มไมค์เพื่อสอบถามข้อมูลได้เลยครับ" : "Please tap the microphone.");
+                            displayResponse(window.currentLang === 'th'
+                                ? "เลือกบริการที่ต้องการ หรือกดปุ่มไมค์สอบถามได้เลยครับ"
+                                : "Please select a service or tap the microphone.");
                             renderFAQButtons();
                             updateLottie('idle');
                             if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
@@ -2166,6 +2187,11 @@ function startLicenseCheck(type) {
     forceStopAllMic();
     isAtHome = false;
     window.hasGreeted = true;
+    if (!isLiffMode() && personInFrameTime === null) personInFrameTime = Date.now();
+    updateInteractionTime();
+    const fbContainer = document.getElementById('feedback-container');
+    if (fbContainer) fbContainer.innerHTML = '';
+
     const isThai = window.currentLang === 'th';
     if (type.includes("รถบรรทุก") || type.includes("สาธารณะ")) {
         selectLicenseExpiry(type, '3to3', '');
@@ -2176,6 +2202,9 @@ function startLicenseCheck(type) {
         ? `ใบขับขี่ ${displayType} เดิมของท่าน เป็นแบบไหนครับ?`
         : `What type is your current ${displayType} license?`;
     displayResponse(msg);
+
+    const scrollZone = document.querySelector('.scroll-zone');
+    if (scrollZone) scrollZone.scrollTo({ top: 0, behavior: 'smooth' });
 
     if (isThai) {
         playAudioLink("https://dlt-transport.github.io/sound/ใบขับขี่เดิมของท่าน_เป็นแบบไหนครับ.wav", () => { window.isBusy = false; });
@@ -2191,12 +2220,20 @@ function startLicenseCheck(type) {
 
 function selectLicenseExpiry(type, period, baseType = '') {
     resetPrintGuideLock();
+    if (!isLiffMode() && personInFrameTime === null) personInFrameTime = Date.now();
+    updateInteractionTime();
+    const fbContainer = document.getElementById('feedback-container');
+    if (fbContainer) fbContainer.innerHTML = '';
+
     const isThai = window.currentLang === 'th';
     const displayType = formatLicenseTypeByLang(type, isThai);
     const msg = isThai
         ? `ใบขับขี่ ${displayType} ของท่าน หมดอายุหรือยังครับ?`
         : `Has your ${displayType} license expired?`;
     displayResponse(msg);
+
+    const scrollZone = document.querySelector('.scroll-zone');
+    if (scrollZone) scrollZone.scrollTo({ top: 0, behavior: 'smooth' });
 
     if (isThai) {
         playAudioLink("https://dlt-transport.github.io/sound/ใบขับขี่ของท่าน_หมดอายุหรือยังครับ.wav", () => { window.isBusy = false; });
@@ -2251,13 +2288,10 @@ function handlePrintGuideClick(btnEl, displayType, note, docsText, signature) {
         btnEl.innerText = isTh ? "⏳ กำลังส่งคำสั่งพิมพ์..." : "⏳ Sending print job...";
     }
 
-    try {
-        if (typeof printLicenseNote === 'function') {
-            printLicenseNote(displayType, note, docsText);
-        } else {
-            window.print();
+    const startAutoHome = () => {
+        if (btnEl) {
+            btnEl.innerText = isTh ? "✅ ส่งพิมพ์เรียบร้อย กำลังกลับหน้าหลัก..." : "✅ Printed! Returning to home...";
         }
-
         if (_printGuideAutoHomeTimer) clearTimeout(_printGuideAutoHomeTimer);
         _printGuideAutoHomeTimer = setTimeout(() => {
             _printGuideAutoHomeTimer = null;
@@ -2267,6 +2301,25 @@ function handlePrintGuideClick(btnEl, displayType, note, docsText, signature) {
                 backToHomeKeepPerson();
             }
         }, 6000);
+    };
+
+    try {
+        const printJob = (typeof printLicenseNote === 'function')
+            ? printLicenseNote(displayType, note, docsText)
+            : window.print();
+
+        Promise.resolve(printJob)
+            .then(() => {
+                startAutoHome();
+            })
+            .catch((err) => {
+                console.error("Print guide error:", err);
+                resetPrintGuideLock();
+                if (btnEl) {
+                    btnEl.disabled = false;
+                    btnEl.innerText = btnEl.dataset.origLabel || (isTh ? "🖨️ ปริ้นใบนำทาง" : "🖨️ Print Guide");
+                }
+            });
     } catch (err) {
         console.error("Print guide error:", err);
         resetPrintGuideLock();
@@ -2279,6 +2332,11 @@ function handlePrintGuideClick(btnEl, displayType, note, docsText, signature) {
 
 function showLicenseChecklist(type, period, expiry, baseType = '') {
     resetPrintGuideLock();
+    if (!isLiffMode() && personInFrameTime === null) personInFrameTime = Date.now();
+    updateInteractionTime();
+    const fbContainer = document.getElementById('feedback-container');
+    if (fbContainer) fbContainer.innerHTML = '';
+
     sendGeccLog('NONG_NAMTANG', 'KIOSK', 'LICENSE_CHECK', `${type} (${expiry})`, 'BUTTON', 'SUCCESS');
     const isThai = window.currentLang === 'th';
     const displayType = formatLicenseTypeByLang(type, isThai);
@@ -2355,11 +2413,14 @@ function showLicenseChecklist(type, period, expiry, baseType = '') {
             ${checklistHTML}
             <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; align-items:center;">
                 <button type="button" id="btnPrintGuide" style="display:none;" onclick="handlePrintGuideClick(this, decodeURIComponent('${encodedType}'), decodeURIComponent('${encodedNote}'), decodeURIComponent('${encodedDocs}'), '${escapeHtmlSafe(signature)}')">${printBtnLabel}</button>
-                <button type="button" id="btnBackStepChecklist" onclick="resetPrintGuideLock(); selectLicenseExpiry(decodeURIComponent('${encodedRawType}'), decodeURIComponent('${encodedPeriod}'), decodeURIComponent('${encodedBaseType}'));" style="padding:10px 16px; border-radius:10px; border:1.5px solid #b2bec3; background:#f8f9fa; color:#2d3436; font-family:'Sarabun',sans-serif; font-size:15px; font-weight:700; cursor:pointer;">${backBtnLabel}</button>
-                <button type="button" id="btnBackHomeChecklist" onclick="backToHomeKeepPerson();" style="padding:10px 16px; border-radius:10px; border:1.5px solid #6c5ce7; background:#ffffff; color:#4834d4; font-family:'Sarabun',sans-serif; font-size:15px; font-weight:700; cursor:pointer;">${homeBtnLabel}</button>
+                <button type="button" id="btnBackStepChecklist" onclick="resetPrintGuideLock(); selectLicenseExpiry(decodeURIComponent('${encodedRawType}'), decodeURIComponent('${encodedPeriod}'), decodeURIComponent('${encodedBaseType}'));" style="flex:1; padding:10px 16px; border-radius:10px; border:1.5px solid #b2bec3; background:#f8f9fa; color:#2d3436; font-family:'Sarabun',sans-serif; font-size:15px; font-weight:700; cursor:pointer;">${backBtnLabel}</button>
+                <button type="button" id="btnBackHomeChecklist" onclick="backToHomeKeepPerson();" style="flex:1; padding:10px 16px; border-radius:10px; border:1.5px solid #6c5ce7; background:#ffffff; color:#4834d4; font-family:'Sarabun',sans-serif; font-size:15px; font-weight:700; cursor:pointer;">${homeBtnLabel}</button>
             </div>
         </div>`;
     displayResponse(resultHTML);
+
+    const scrollZone = document.querySelector('.scroll-zone');
+    if (scrollZone) scrollZone.scrollTo({ top: 0, behavior: 'smooth' });
 
     if (isThai) {
         playAudioLink("https://dlt-transport.github.io/sound/กรุณาตรวจสอบเอกสารให้ครบถ้วน_เพื่อพิมพ์ใบนำทางครับ.wav");
@@ -2370,6 +2431,7 @@ function showLicenseChecklist(type, period, expiry, baseType = '') {
 
 function checkChecklist() {
     updateInteractionTime();
+    if (_printGuideInFlight) return; // 🛑 กันเผลอแตะติ๊กออกระหว่างกำลังส่งพิมพ์
     const checks = document.querySelectorAll('.doc-check');
     const printBtn = document.getElementById('btnPrintGuide');
     if (!printBtn) return;
@@ -2457,6 +2519,7 @@ function getResponse(userQuery) {
     try {
         const result = runSmartLocalSearch(userQuery);
         const scrollZone = document.querySelector('.scroll-zone');
+        if (scrollZone) scrollZone.scrollTo({ top: 0, behavior: 'smooth' });
 
         if (result.type === 'DIRECT') {
             displayResponse(result.speakText);
@@ -3030,7 +3093,7 @@ function renderOptionButtons(options, navConfig = { showHome: true, backAction: 
 
     if (backAction || showHome) {
         const navWrap = document.createElement('div');
-        navWrap.style.cssText = 'display:flex; flex-wrap:wrap; gap:10px; width:100%; margin-top:8px;';
+        navWrap.style.cssText = 'grid-column: 1 / -1; display:flex; flex-wrap:wrap; gap:10px; width:100%; margin-top:8px;';
 
         if (backAction) {
             const backBtn = document.createElement('button');
