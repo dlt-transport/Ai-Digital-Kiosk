@@ -1,5 +1,5 @@
 /**
- * 🚀 สมองกลน้องนำทาง - Ultimate Hybrid Version (v5.5 Sandbox Smart Intelligence)
+ * 🚀 สมองกลน้องนำทาง - Ultimate Hybrid Version (v5.6 Sandbox Smart Intelligence)
  * + [KIOSK-PC] คงโครงสร้างและฟีเจอร์ฝั่งตู้คีออสก์ Windows เดิมครบ 100% (Face-API, WAV/MP3, WakeWord, คัดกรองใบขับขี่, คิว, ฟอร์ม, แปลการ์ด TH/EN)
  * + [MOBILE/TABLET & LIFF] ใช้เสียง ResponsiveVoice โทนเดียวทั้งทักทายและตอบคำถาม (แก้ปัญหาแท็บเล็ตไม่อ่านเสียง),
  *                          แยกความเร็วทักทายกับตอบคำถาม, อ่านต่อเนื่องเป็นก้อนเดียว และตัดคำว่า "ข้อ" ออกแล้ว
@@ -128,7 +128,7 @@ function unlockMobileAudio() {
     } catch (e) {}
 }
 
-const DB_CACHE_KEY = 'nongnamtang_db_cache_v2';
+const DB_CACHE_KEY = 'nongnamtang_db_cache_v3';
 
 function loadDatabaseFromCache() {
     try {
@@ -310,7 +310,8 @@ const SMART_SYNONYM_RULES = [
     [/2\s*ปี/gi, '2 ปี'],
     [/5\s*ปี/gi, '5 ปี'],
     [/รถสิบล้อ|รถหกล้อ|รถพ่วง|รถเทรลเลอร์/gi, 'รถบรรทุก'],
-    [/\bgsm\b|จีเอสเอ็ม|ทีเอสเอ็ม/gi, 'tsm']
+    [/\bgsm\b|\bcsm\b|\btssm\b|จีเอสเอ็ม|ซีเอสเอ็ม|ทีเอสเอ็ม/gi, 'tsm'],
+    [/([่้๊๋])\1+/g, '$1']
 ];
 
 const SMART_FILLERS = [
@@ -332,7 +333,9 @@ const SMART_DOMAIN_CONCEPTS = [
     'license', 'renew', 'renewal', 'lost', 'damaged', 'new', 'paper', 'document', 'apply',
     'transfer', 'ownership', 'tax', 'online', 'vehicle', 'car', 'truck', 'motorcycle', 'commercial',
     'plate', 'registration', 'book', 'color', 'engine', 'fuel', 'gas', 'modification',
-    'canopy', 'roof', 'permit', 'business', 'training', 'schedule', 'queue', 'cancel', 'relocate'
+    'canopy', 'roof', 'permit', 'business', 'training', 'schedule', 'queue', 'cancel', 'relocate',
+    'สถานที่', 'ติดต่อ', 'เบอร์โทร', 'เวลาทำการ', 'เปิดกี่โมง', 'ปิดกี่โมง', 'ประเภท 1', 'ประเภท 2', 'tsmthai',
+    'location', 'contact', 'phone', 'hours'
 ];
 
 window._smartAltQuery = null;
@@ -376,7 +379,7 @@ function normalizeSmartQuery(raw) {
 
 function stripSmartQuestionSuffix(normQ) {
     return normQ
-        .replace(/เปิดวันไหนบ้าง|เปิดวันไหน|วันไหนบ้าง|วันไหน|กี่โมง|เวลาเปิด|ใช้เวลากี่วัน|ใช้เวลากี่ชั่วโมง|ใช้เวลากี่ชม\.?|ทำกี่วัน|สอบกี่วัน|กี่วันได้|กี่วันเสร็จ|กี่วัน|กี่ชั่วโมง|กี่ชม\.?|นานไหม|ที่ไหนได้บ้าง|ดำเนินการที่ไหน|ที่ไหน|คืออะไร|หมายถึงอะไร|มีหน้าที่อะไรบ้าง|หน้าที่อะไรบ้าง|หน้าที่ทำอะไรบ้าง|ทำอะไรบ้าง|ต้องจองคิวไหม|จองคิวไหม|ต้องอบรมไหม|อบรมกี่ชั่วโมง|อบรมกี่ชม\.?|ใช้หลักฐานอะไรบ้าง|ใช้หลักฐานอะไร|หลักฐานอะไรบ้าง|หลักฐานอะไร|ใช้เอกสารอะไรบ้าง|ใช้เอกสารอะไร|เอกสารอะไรบ้าง|เอกสารอะไร|ต้องเตรียมอะไรบ้าง|เตรียมอะไรบ้าง|ใช้อะไรบ้าง|ใช้อะไร|กี่บาท|เท่าไหร่|ค่าธรรมเนียมเท่าไหร่|ขั้นตอนยังไง|ขั้นตอนทำยังไง|ขั้นตอนมีอะไรบ้าง|ทำยังไงบ้าง|ทำยังไง|ทำไง|เฮ็ดจั่งใด๋|เฮ็ดจั่งได๋|อย่างไร|คุณสมบัติมีอะไรบ้าง|อายุเท่าไหร่|กี่ปีขึ้นไป|ได้หรือไม่|ได้ไหม|บ้าง/g, ' ')
+        .replace(/เปิดวันไหนบ้าง|เปิดวันไหน|วันไหนบ้าง|วันไหน|กี่โมง|เวลาเปิด|ใช้เวลากี่วัน|ใช้เวลากี่ชั่วโมง|ใช้เวลากี่ชม\.?|ทำกี่วัน|สอบกี่วัน|กี่วันได้|กี่วันเสร็จ|กี่วัน|กี่ชั่วโมง|กี่ชม\.?|นานไหม|อบรมได้ที่ไหน|อบรมที่ไหน|สมัครอบรมที่ไหน|ยื่นสมัครอบรมได้ที่ไหน|สมัครที่ไหน|ยื่นที่ไหน|ที่ไหนได้บ้าง|ดำเนินการที่ไหน|ที่ไหน|คืออะไร|หมายถึงอะไร|มีหน้าที่อะไรบ้าง|หน้าที่อะไรบ้าง|หน้าที่ทำอะไรบ้าง|ทำอะไรบ้าง|ต้องจองคิวไหม|จองคิวไหม|ต้องอบรมไหม|อบรมกี่ชั่วโมง|อบรมกี่ชม\.?|ใช้หลักฐานอะไรบ้าง|ใช้หลักฐานอะไร|หลักฐานอะไรบ้าง|หลักฐานอะไร|ใช้เอกสารอะไรบ้าง|ใช้เอกสารอะไร|เอกสารอะไรบ้าง|เอกสารอะไร|ต้องเตรียมอะไรบ้าง|เตรียมอะไรบ้าง|ใช้อะไรบ้าง|ใช้อะไร|กี่บาท|เท่าไหร่|ค่าธรรมเนียมเท่าไหร่|ขั้นตอนยังไง|ขั้นตอนทำยังไง|ขั้นตอนมีอะไรบ้าง|ทำยังไงบ้าง|ทำยังไง|ทำไง|เฮ็ดจั่งใด๋|เฮ็ดจั่งได๋|อย่างไร|คุณสมบัติมีอะไรบ้าง|อายุเท่าไหร่|กี่ปีขึ้นไป|ได้หรือไม่|ได้ไหม|บ้าง/g, ' ')
         .replace(/\b(what is|what|where|when|how|much|many|do|does|need|documents?|papers?|requirements?|fees?|cost|price|steps?|procedure|schedule|open|days?|time|queue|book|booking|qualifications?|age|training|expired|duties|responsibilities|role)\b/gi, ' ')
         .replace(/\s+/g, ' ')
         .trim();
@@ -463,7 +466,7 @@ function extractSingleSubIntent(lines, subIntent) {
         }
     } else if (subIntent === 'location') {
         for (const l of lines) {
-            if (/ณ\s*สำนักงาน|ณ\s*ที่ทำการ|ทั่วประเทศ|ที่รถนั้นจดทะเบียน|จะต้องรับที่สำนักงาน|ภูมิลำเนา|สำนักงานใหญ่|eservice\.dlt|vehicle tax plus|ตู้\s*kiosk|ไปรษณีย์|nationwide|any land transport office|registered province|postal/i.test(l)) {
+            if (/สถานที่|ณ\s*สำนักงาน|ณ\s*ที่ทำการ|สาขาอำเภอพยัคฆภูมิพิสัย|เขตพื้นที่|ทั่วประเทศ|ที่รถนั้นจดทะเบียน|จะต้องรับที่สำนักงาน|ภูมิลำเนา|สำนักงานใหญ่|หน่วยงานฝึกอบรม|สถาบันที่กรมการขนส่ง|tsmthai|eservice\.dlt|licrenew\.dlt|emedcert\.dlt|vehicle tax plus|ตู้\s*kiosk|ไปรษณีย์|043-706-829|location|apply at|register and attend|jurisdiction|domicile|accredited|nationwide|any dlt|registered area|postal/i.test(l)) {
                 matched.push(l);
             }
         }
@@ -602,6 +605,7 @@ function buildQuickFollowUpChipsHtml(fullAnswer, currentSubIntent) {
     const currentSet = new Set(Array.isArray(currentSubIntent) ? currentSubIntent : (currentSubIntent ? [currentSubIntent] : []));
 
     const options = [
+        { intent: 'fee',        label: isTh ? '💰 ค่าธรรมเนียม' : '💰 Fees',          q: isTh ? 'ค่าธรรมเนียมกี่บาท' : 'How much are the fees?' },
         { intent: 'duties',     label: isTh ? '📌 หน้าที่หลัก' : '📌 Core Duties',    q: isTh ? 'มีหน้าที่อะไรบ้าง' : 'What are the duties?' },
         { intent: 'docs',       label: isTh ? '📋 เอกสาร' : '📋 Documents',          q: isTh ? 'ใช้หลักฐานอะไรบ้าง' : 'What documents are required?' },
         { intent: 'steps',      label: isTh ? '🧭 ขั้นตอน' : '🧭 Steps',              q: isTh ? 'ขั้นตอนทำยังไง' : 'What is the procedure?' },
@@ -617,7 +621,7 @@ function buildQuickFollowUpChipsHtml(fullAnswer, currentSubIntent) {
         if (extractFocusedAnswer(fullAnswer, opt.intent)) {
             chips.push(`<button type="button" onclick="askQuickFollowUp('${opt.q}')" style="padding:5px 11px; border-radius:16px; border:1px solid #a29bfe; background:#f8f7ff; color:#4834d4; font-family:'Sarabun',sans-serif; font-size:12px; font-weight:700; cursor:pointer;">${opt.label}</button>`);
         }
-        if (chips.length >= 3) break;
+        if (chips.length >= 4) break;
     }
 
     // 🟢 ปุ่มลัดแนะนำบริการหน้างาน (แสดงเฉพาะในโหมดตู้คีออสก์เมื่อเรื่องนั้นตรงกับคิวตรวจสภาพหรือฟอร์มงานทะเบียนจริง)
@@ -725,6 +729,35 @@ function renderInlineSuggestionCard(message, suggestions) {
     `;
     const responseEl = document.getElementById('response-text');
     if (responseEl) responseEl.innerHTML = html;
+}
+
+function renderNoMatchCard() {
+    const isTh = window.currentLang === 'th';
+    const isLiff = isLiffMode();
+    let msg = '';
+    let actionHtml = '';
+
+    if (isLiff) {
+        msg = isTh
+            ? "ขออภัยครับ น้องนำทางยังไม่มีข้อมูลเรื่องนี้ในระบบ ท่านสามารถโทรศัพท์ติดต่อสอบถามเจ้าหน้าที่สำนักงานขนส่งสาขาอำเภอพยัคฆภูมิพิสัยได้โดยตรงที่เบอร์ 043-706-829 (วันจันทร์-ศุกร์ เวลา 08.30-16.30 น.) ครับ"
+            : "Sorry, I don't have information on that topic yet. You can call Phayakkhaphum Phisai Land Transport Office directly at 043-706-829 (Mon-Fri, 08:30-16:30).";
+        actionHtml = `
+            <div style="margin-top:10px; display:flex; flex-wrap:wrap; gap:8px;">
+                <a href="tel:043706829" style="display:inline-flex; align-items:center; gap:6px; padding:8px 14px; border-radius:20px; background:#00b894; color:#ffffff; font-family:'Sarabun',sans-serif; font-size:14px; font-weight:700; text-decoration:none;">
+                    📞 ${isTh ? 'โทรสอบถามเจ้าหน้าที่ 043-706-829' : 'Call Office: 043-706-829'}
+                </a>
+            </div>`;
+    } else {
+        msg = isTh
+            ? "ขออภัยครับ น้องนำทางยังไม่มีข้อมูลเรื่องนี้ในระบบ กรุณาติดต่อสอบถามเจ้าหน้าที่ประจำจุดประชาสัมพันธ์หรือช่องบริการโดยตรงได้เลยนะครับ"
+            : "Sorry, I don't have information on that topic yet. Please contact our officers at the service counter for direct assistance.";
+    }
+
+    const responseEl = document.getElementById('response-text');
+    if (responseEl) {
+        responseEl.innerHTML = `<div>${escapeHtmlSafe(msg).replace(/\n/g, '<br>')}</div>${actionHtml}`;
+    }
+    return msg;
 }
 
 function renderFullResponseCard(fullAnswer, topicLabel = '', altSuggestion = null) {
@@ -1089,9 +1122,15 @@ function tryResolveFollowUp(rawQ, normQ, coreQ, subIntents, conditionType, isTh)
 
     // 3) ถ้าเป็นคำถามต่อเนื่องจริง แต่ข้อมูลในชีตของเรื่องนั้นไม่ได้ระบุส่วนนี้ไว้
     if (primarySubIntent || conditionType) {
+        const contactHintTh = isLiffMode()
+            ? 'หรือโทรสอบถามเจ้าหน้าที่โดยตรงได้ที่ 043-706-829 (ในวันและเวลาราชการ) ครับ'
+            : 'หรือสอบถามเจ้าหน้าที่ประจำช่องบริการได้โดยตรงครับ';
+        const contactHintEn = isLiffMode()
+            ? 'or call our office directly at 043-706-829 (during business hours).'
+            : 'or ask our officers at the service counter directly.';
         const fallbackMsg = isTh
-            ? `ในข้อมูลเรื่อง "${targetLabel}" ไม่ได้ระบุรายละเอียดส่วนนี้ไว้โดยตรงครับ ท่านสามารถกดดูรายละเอียดทั้งหมดด้านล่าง หรือสอบถามเจ้าหน้าที่เพิ่มเติมได้ครับ`
-            : `Specific details for that part are not listed under "${targetLabel}". Tap below to view full details or ask our staff.`;
+            ? `ในข้อมูลเรื่อง "${targetLabel}" ไม่ได้ระบุรายละเอียดส่วนนี้ไว้โดยตรงครับ ท่านสามารถกดดูรายละเอียดทั้งหมดด้านล่าง ${contactHintTh}`
+            : `Specific details for that part are not listed under "${targetLabel}". Tap below to view full details ${contactHintEn}`;
         return {
             type: 'MATCH',
             sheetName: targetSheet,
@@ -2204,7 +2243,10 @@ function showLicenseChecklist(type, period, expiry) {
             docs.push(isThai ? "ผลผ่านการอบรมออนไลน์ (2 ชม.)" : "Online training completion proof (2 hrs)");
             note = isThai ? "ขาดเกิน 1 ปี: อบรมออนไลน์ 2 ชม. และต้องสอบข้อเขียนใหม่" : "Expired 1-3 years: 2-hour online training + retake written exam";
         } else if (expiry === 'over3') {
-            note = isThai ? "ขาดเกิน 3 ปี: ต้องอบรม 5 ชม. ที่ขนส่งเท่านั้น + สอบข้อเขียน + สอบขับรถ" : "Expired over 3 years: 5-hour in-office training + written and practical driving exams";
+            docs.push(isThai ? "ผลผ่านการอบรมออนไลน์ (2 ชม.)" : "Online training completion proof (2 hrs)");
+            note = isThai
+                ? "ขาดเกิน 3 ปี: อบรม 2 ชม. (DLT e-Learning หรือที่ขนส่ง) + สอบข้อเขียน + สอบขับรถใหม่"
+                : "Expired over 3 years: 2-hour training (DLT e-Learning or DLT office) + written and practical driving exams";
         }
     }
 
@@ -2341,7 +2383,7 @@ function getResponse(userQuery) {
                 isFollowUp: !!result.isFollowUp,
                 hasTopicEntity: !!result.hasTopicEntity
             };
-            sendGeccLog('NONG_NAMTANG', currentChannel, 'QA_AI', result.label || 'MATCH', currentInputMethod, 'SUCCESS'); // ⬅️ เพิ่มบรรทัดนี้
+            sendGeccLog('NONG_NAMTANG', currentChannel, 'QA_AI', result.label || 'MATCH', currentInputMethod, 'SUCCESS');
 
             if (result.focused) {
                 renderFocusedResponseCard(result.focused, result.answer, result.subIntent, result.label, result.altSuggestion);
@@ -2360,12 +2402,9 @@ function getResponse(userQuery) {
             return;
         }
 
-        sendGeccLog('NONG_NAMTANG', currentChannel, 'QA_AI', userQuery, currentInputMethod, 'NO_MATCH'); // ⬅️ เพิ่มบรรทัดนี้
-
-        const noDataMsg = window.currentLang === 'th'
-            ? "ขออภัยครับ น้องหาข้อมูลไม่พบ ลองพิมพ์สั้นลงหรือเลือกจากคำถามที่พบบ่อยด้านล่างนะครับ"
-            : "Sorry, I couldn't find that information. Please try a shorter keyword or contact our staff.";
-        displayResponse(noDataMsg);
+        // จุดนี้จะทำงานเฉพาะกรณี NO_MATCH เท่านั้น (ไม่ซ้อนใน MATCH แล้ว)
+        sendGeccLog('NONG_NAMTANG', currentChannel, 'QA_AI', userQuery, currentInputMethod, 'NO_MATCH');
+        const noDataMsg = renderNoMatchCard();
 
         if (!isLiffMode() && window.currentLang === 'th') {
             playAudioLink("https://dlt-transport.github.io/sound/ขออภัยครับ_น้องหาข้อมูลไม่พบ_กรุณาติดต่อเจ้าหน้าที่นะครับ.wav", () => {
@@ -2380,7 +2419,7 @@ function getResponse(userQuery) {
         }
     } catch (err) {
         console.error("Error in getResponse:", err);
-        sendGeccLog('NONG_NAMTANG', currentChannel, 'QA_AI', err.message || 'JS_ERROR', currentInputMethod, 'ERROR'); // ⬅️ เพิ่มบรรทัดนี้
+        sendGeccLog('NONG_NAMTANG', currentChannel, 'QA_AI', err.message || 'JS_ERROR', currentInputMethod, 'ERROR');
         window.isBusy = false;
         updateLottie('idle');
     }
@@ -2443,7 +2482,13 @@ function cleanLineForSpeech(line) {
             .replace(/บ\.(\d+)/g, 'บ $1')
             .replace(/ท\.(\d+)/g, 'ท $1')
             .replace(/วัน\s*เดือน\s*ปีเกิด/g, 'วันเดือนปีเกิด')
-            .replace(/ชื่อ\s*ชื่อสกุล/g, 'ชื่อและนามสกุล');
+            .replace(/ชื่อ\s*ชื่อสกุล/g, 'ชื่อและนามสกุล')
+            .replace(/https?:\/\/licrenew\.dlt\.go\.th/gi, 'เว็บไซต์ต่อใบขับขี่ออนไลน์ของกรมการขนส่งทางบก')
+            .replace(/https?:\/\/emedcert\.dlt\.go\.th/gi, 'ระบบใบรับรองแพทย์อิเล็กทรอนิกส์ของกรมการขนส่งทางบก')
+            .replace(/\bTSMThai\b/gi, 'ที เอส เอ็ม ไทย')
+            .replace(/\bThaiD\b/gi, 'ไทยดี')
+            .replace(/\bEMS\b/gi, 'อี เอ็ม เอส')
+            .replace(/043-706-829/g, 'ศูนย์ สี่ สาม เจ็ด ศูนย์ หก แปด สอง เก้า');
     }
 
     return s
@@ -3063,7 +3108,7 @@ async function submitFeedback(result) {
     });
     const urlToCheck = `${GAS_URL}?${params.toString()}`;
     const container = document.getElementById('feedback-container');
-    container.innerHTML = isTh ? "กำลังบันทึกผล..." : "Sending...";
+    if (container) container.innerHTML = isTh ? "กำลังบันทึกผล..." : "Sending...";
 
     if (result === 'INCORRECT') {
         window._smartContext = null;
@@ -3071,10 +3116,26 @@ async function submitFeedback(result) {
 
     try {
         await fetch(urlToCheck, { mode: 'no-cors' });
+        if (!container) return;
+
         if (result === 'INCORRECT') {
-            container.innerHTML = isTh
-                ? `<span style="font-size:13px; color:#636e72;">ขอบคุณครับ ระบบบันทึกเพื่อปรับปรุงคำตอบแล้ว • <a href="https://line.me/R/ti/p/@189yafju" target="_blank" style="color:#06C755; font-weight:800; text-decoration:none;">💬 สอบถามเจ้าหน้าที่</a></span>`
-                : `<span style="font-size:13px; color:#636e72;">Thank you! Recorded for improvement.</span>`;
+            if (isLiffMode()) {
+                container.innerHTML = isTh
+                    ? `<div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:13px; color:#636e72;">
+                        <span>ขอบคุณครับ ระบบบันทึกเพื่อปรับปรุงคำตอบแล้ว</span>
+                        <a href="tel:043706829" style="display:inline-flex; align-items:center; gap:4px; padding:5px 11px; border-radius:14px; background:#00b894; color:#ffffff; font-weight:700; text-decoration:none;">📞 โทร 043-706-829</a>
+                        <a href="https://line.me/R/ti/p/@189yafju" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:4px; padding:5px 11px; border-radius:14px; background:#06C755; color:#ffffff; font-weight:700; text-decoration:none;">💬 สอบถามเจ้าหน้าที่</a>
+                       </div>`
+                    : `<div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:13px; color:#636e72;">
+                        <span>Thank you! Recorded for improvement.</span>
+                        <a href="tel:043706829" style="display:inline-flex; align-items:center; gap:4px; padding:5px 11px; border-radius:14px; background:#00b894; color:#ffffff; font-weight:700; text-decoration:none;">📞 Call 043-706-829</a>
+                        <a href="https://line.me/R/ti/p/@189yafju" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:4px; padding:5px 11px; border-radius:14px; background:#06C755; color:#ffffff; font-weight:700; text-decoration:none;">💬 LINE Support</a>
+                       </div>`;
+            } else {
+                container.innerHTML = isTh
+                    ? `<span style="font-size:13px; color:#636e72;">ขอบคุณครับ ระบบบันทึกเพื่อปรับปรุงคำตอบแล้ว • <a href="https://line.me/R/ti/p/@189yafju" target="_blank" rel="noopener noreferrer" style="color:#06C755; font-weight:800; text-decoration:none;">💬 สอบถามเจ้าหน้าที่</a></span>`
+                    : `<span style="font-size:13px; color:#636e72;">Thank you! Recorded for improvement.</span>`;
+            }
         } else {
             container.innerHTML = isTh ? "ขอบคุณที่ให้คำแนะนำครับ!" : "Thank you for your feedback!";
         }
