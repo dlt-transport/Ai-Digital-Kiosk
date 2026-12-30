@@ -3081,11 +3081,9 @@ function stopAllSpeech() {
 
     safeCancelSpeechInternal();
 
-    if (typeof responsiveVoice !== 'undefined') {
+    if (typeof responsiveVoice !== 'undefined' && typeof responsiveVoice.cancel === 'function') {
         try {
-            if (typeof responsiveVoice.isPlaying !== 'function' || responsiveVoice.isPlaying()) {
-                responsiveVoice.cancel();
-            }
+            responsiveVoice.cancel();
         } catch (e) {}
     }
 
