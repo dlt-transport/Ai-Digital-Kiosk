@@ -758,7 +758,7 @@
   </div>
 
   <script src="https://code.responsivevoice.org/responsivevoice.js"></script>
-  <script src="script.js?v=5.7"></script>
+  <script src="script.js?v=5.8"></script>
 
   <script>
     function safeCancelSpeech() {
@@ -1238,42 +1238,30 @@
         const modal = document.getElementById('queueModal');
         if (modal) {
             modal.style.display = 'none';
-            
+
             if (window.queueAudioDelayTimer) clearTimeout(window.queueAudioDelayTimer);
             if (typeof stopAllSpeech === 'function') stopAllSpeech();
 
             window.isQueueOpen = false;
-            isAtHome = false;
             window.hasGreeted = true;
+            window.isBusy = false;
             if (typeof personInFrameTime !== 'undefined' && personInFrameTime === null) {
                 personInFrameTime = Date.now();
             }
-            
-            window.isBusy = true; 
 
             updateInteractionTime();
-            
-            const msg = window.currentLang === 'th' ? "มีอะไรให้น้องนำทางช่วยเหลือเพิ่มเติมไหมครับ" : "Is there anything else I can help you with?";
-            displayResponse(msg);
-            
-            window.queueAudioDelayTimer = setTimeout(() => {
-                if (window.isQueueOpen) return;
-                if (window.currentLang === 'th') {
-                    playAudioLink("https://dlt-transport.github.io/sound/มีอะไรให้น้องนำทางช่วยเหลือเพิ่มเติมไหมครับ.wav", () => {
-                        window.isBusy = false;
-                        window.allowWakeWord = true;
-                        if (typeof startWakeWord === 'function') startWakeWord();
-                    });
-                } else {
-                    if (typeof speak === 'function') {
-                        speak(msg, () => {
-                            window.isBusy = false;
-                            window.allowWakeWord = true;
-                            if (typeof startWakeWord === 'function') startWakeWord();
-                        });
-                    }
-                }
-            }, 120);
+
+            if (typeof backToHomeKeepPerson === 'function') {
+                backToHomeKeepPerson();
+            } else {
+                isAtHome = true;
+                const msg = window.currentLang === 'th'
+                    ? "เลือกบริการที่ต้องการ หรือกดปุ่มไมค์สอบถามได้เลยครับ"
+                    : "Please select a service or tap the microphone.";
+                displayResponse(msg);
+                window.allowWakeWord = true;
+                if (typeof startWakeWord === 'function') startWakeWord();
+            }
         }
     }
 
@@ -1372,7 +1360,7 @@
         }
     }
 
-    function closeFormServiceModal() {
+    function closeFormServiceModal(isAfterPrint = false) {
         const modal = document.getElementById('formServiceModal');
         if (modal) {
             modal.style.display = 'none';
@@ -1392,35 +1380,29 @@
             clearIdCardDOM();
 
             window.isQueueOpen = false;
-            isAtHome = false;
             window.hasGreeted = true;
+            window.isBusy = false;
             if (typeof personInFrameTime !== 'undefined' && personInFrameTime === null) {
                 personInFrameTime = Date.now();
             }
-            window.isBusy = true;
+
             updateInteractionTime();
 
-            const msg = window.currentLang === 'th' ? "มีอะไรให้น้องนำทางช่วยเหลือเพิ่มเติมไหมครับ" : "Is there anything else I can help you with?";
-            displayResponse(msg);
-
-            window.queueAudioDelayTimer = setTimeout(() => {
-                if (window.isQueueOpen) return;
-                if (window.currentLang === 'th') {
-                    playAudioLink("https://dlt-transport.github.io/sound/มีอะไรให้ช่วยไหมครับ.wav", () => {
-                        window.isBusy = false;
-                        window.allowWakeWord = true;
-                        if (typeof startWakeWord === 'function') startWakeWord();
-                    });
-                } else {
-                    if (typeof speak === 'function') {
-                        speak(msg, () => {
-                            window.isBusy = false;
-                            window.allowWakeWord = true;
-                            if (typeof startWakeWord === 'function') startWakeWord();
-                        });
-                    }
-                }
-            }, 120);
+            if (isAfterPrint) {
+                isAtHome = false;
+                window.allowWakeWord = true;
+                if (typeof startWakeWord === 'function') startWakeWord();
+            } else if (typeof backToHomeKeepPerson === 'function') {
+                backToHomeKeepPerson();
+            } else {
+                isAtHome = true;
+                const msg = window.currentLang === 'th'
+                    ? "เลือกบริการที่ต้องการ หรือกดปุ่มไมค์สอบถามได้เลยครับ"
+                    : "Please select a service or tap the microphone.";
+                displayResponse(msg);
+                window.allowWakeWord = true;
+                if (typeof startWakeWord === 'function') startWakeWord();
+            }
         }
     }
 
@@ -1531,8 +1513,13 @@
             }
             clearIdCardDOM();
             closeKioskPdfPreview();
-            closeFormServiceModal();
-            document.getElementById('response-text').innerText = "🎉 สั่งพิมพ์เอกสารคำขอเรียบร้อยแล้วครับ";
+            closeFormServiceModal(true);
+            document.getElementById('response-text').innerText = "🎉 สั่งพิมพ์เอกสารคำขอเรียบร้อยแล้วครับ นำไปยื่นที่ช่องบริการได้เลยนะครับ";
+            setTimeout(() => {
+                if (!window.isQueueOpen && typeof backToHomeKeepPerson === 'function') {
+                    backToHomeKeepPerson();
+                }
+            }, 5000);
         } catch (err) {
             const frame = document.getElementById('kioskPdfPreviewFrame');
             if (frame && frame.contentWindow) {
