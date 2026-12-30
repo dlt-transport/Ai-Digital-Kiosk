@@ -247,16 +247,6 @@
     .card-truck { border-color: #ffeaa7; } .card-truck .card-icon { background: #e17055; } .card-truck b { color: #e17055; }
     .quick-card:active { transform: scale(0.92); background: #f8f9fa; }
 
-    .quick-menu { grid-template-columns: repeat(4, 1fr); }
-    .card-tax { border-color: #74b9ff; }
-    .card-tax .card-icon { background: #0984e3; }
-    .card-tax b { color: #0984e3; }
-    @media (max-width: 520px) {
-      .quick-menu { grid-template-columns: repeat(2, 1fr); gap: 8px; }
-      .quick-card { min-height: 76px; padding: 8px 6px; }
-      .card-text b { font-size: 16px; }
-    }
-
     /* ป๊อปอัปติดตั้งระบบหลังบ้าน */
     .setup-modal-overlay {
       display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
@@ -448,7 +438,9 @@
     /* 📱 โหมด LINE LIFF (หน้าโหลดไล่เฉดสวยงาม + แสดงปุ่ม FAQ ชัดเจน) */
     /* ========================================================= */
     html.liff-mode .kiosk-only,
-    html.liff-mode #setup-modal {
+    html.liff-mode #setup-modal,
+    html.liff-mode #faq-title-text,
+    html.liff-mode #faq-container {
       display: none !important;
     }
 
@@ -507,11 +499,16 @@
       margin-bottom: 1.2dvh;
     }
     html.liff-mode .display-box {
-      font-size: clamp(15px, 3.8vw, 18px);
-      margin-bottom: 8px;
-      padding: 12px 14px;
-      line-height: 1.55;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.05);
+      flex: 1 0 auto;
+      width: 100%;
+      font-size: clamp(16px, 4vw, 18px);
+      margin-bottom: 10px;
+      padding: 16px;
+      line-height: 1.65;
+      border-left: none;
+      border: 1px solid #e6e2ff;
+      border-radius: 18px;
+      box-shadow: 0 6px 20px rgba(108, 92, 231, 0.08);
     }
     html.liff-mode .faq-title {
       margin-top: 2px;
@@ -608,10 +605,8 @@
         </button>
       </div>
 
-      <div class="faq-title"><i class="fas fa-id-card"></i> ระบบคัดกรองเอกสารและเช็กภาษี:</div>
-      <div class="quick-menu">
-        <div class="faq-title"><i class="fas fa-id-card"></i> ระบบคัดกรองเอกสารและเช็กภาษี:</div>
-      <div class="quick-menu">
+      <div class="faq-title kiosk-only"><i class="fas fa-id-card"></i> ระบบคัดกรองเอกสารต่อใบขับขี่:</div>
+      <div class="quick-menu kiosk-only">
         <button class="quick-card card-car" onclick="startLicenseCheck('รถยนต์')">
           <div class="card-icon"><i class="fas fa-car"></i></div>
           <div class="card-text">ใบขับขี่<br><b>รถยนต์</b></div>
@@ -623,10 +618,6 @@
         <button class="quick-card card-truck" onclick="startLicenseCheck('รถบรรทุก/สาธารณะ')">
           <div class="card-icon"><i class="fas fa-truck"></i></div>
           <div class="card-text">ใบขับขี่<br><b>รถบรรทุก</b></div>
-        </button>
-        <button class="quick-card card-tax" onclick="startTaxChecker()">
-          <div class="card-icon"><i class="fas fa-calculator"></i></div>
-          <div class="card-text">เช็กภาษี / ตรอ.<br><b>ต่อภาษี / ม.79</b></div>
         </button>
       </div>
       
@@ -774,7 +765,7 @@
   </div>
 
   <script src="https://code.responsivevoice.org/responsivevoice.js"></script>
-  <script src="script.js?v=6.0"></script>
+  <script src="script.js?v=6.1"></script>
 
   <script>
     function safeCancelSpeech() {
