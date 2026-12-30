@@ -1,5 +1,5 @@
 /**
- * 🚀 สมองกลน้องนำทาง - Ultimate Hybrid Version (v5.6 Sandbox Smart Intelligence)
+ * 🚀 สมองกลน้องนำทาง - Ultimate Hybrid Version (v5.7 Sandbox Smart Intelligence)
  * + [KIOSK-PC] คงโครงสร้างและฟีเจอร์ฝั่งตู้คีออสก์ Windows เดิมครบ 100% (Face-API, WAV/MP3, WakeWord, คัดกรองใบขับขี่, คิว, ฟอร์ม, แปลการ์ด TH/EN)
  * + [MOBILE/TABLET & LIFF] ใช้เสียง ResponsiveVoice โทนเดียวทั้งทักทายและตอบคำถาม (แก้ปัญหาแท็บเล็ตไม่อ่านเสียง),
  *                          แยกความเร็วทักทายกับตอบคำถาม, อ่านต่อเนื่องเป็นก้อนเดียว และตัดคำว่า "ข้อ" ออกแล้ว
@@ -128,7 +128,7 @@ function unlockMobileAudio() {
     } catch (e) {}
 }
 
-const DB_CACHE_KEY = 'nongnamtang_db_cache_v3';
+const DB_CACHE_KEY = 'nongnamtang_db_cache_v4';
 
 function loadDatabaseFromCache() {
     try {
@@ -2205,7 +2205,64 @@ function selectLicenseExpiry(type, period) {
     ]);
 }
 
+let _printGuideLockUntil = 0;
+let _printGuideInFlight = false;
+let _lastPrintGuideSignature = '';
+
+function resetPrintGuideLock() {
+    _printGuideInFlight = false;
+    _printGuideLockUntil = 0;
+    _lastPrintGuideSignature = '';
+}
+
+function handlePrintGuideClick(btnEl, displayType, note, docsText, signature) {
+    const now = Date.now();
+    const isTh = window.currentLang === 'th';
+
+    if (_printGuideInFlight || (now < _printGuideLockUntil && signature === _lastPrintGuideSignature)) {
+        if (btnEl) {
+            btnEl.disabled = true;
+            btnEl.innerText = isTh ? "⏳ กำลังพิมพ์ กรุณารอสักครู่..." : "⏳ Printing, please wait...";
+        }
+        return;
+    }
+
+    _printGuideInFlight = true;
+    _lastPrintGuideSignature = signature;
+    _printGuideLockUntil = now + 20000; // กันกดซ้ำ 20 วินาที
+
+    if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.dataset.origLabel = btnEl.innerText;
+        btnEl.innerText = isTh ? "⏳ กำลังส่งคำสั่งพิมพ์..." : "⏳ Sending print job...";
+    }
+
+    try {
+        if (typeof printLicenseNote === 'function') {
+            printLicenseNote(displayType, note, docsText);
+        } else {
+            window.print();
+        }
+
+        setTimeout(() => {
+            _printGuideInFlight = false;
+            if (typeof backToHomeKeepPerson === 'function') {
+                resetPrintGuideLock();
+                backToHomeKeepPerson();
+            }
+        }, 6000);
+    } catch (err) {
+        console.error("Print guide error:", err);
+        resetPrintGuideLock();
+        if (btnEl) {
+            btnEl.disabled = false;
+            btnEl.innerText = btnEl.dataset.origLabel || (isTh ? "🖨️ ปริ้นใบนำทาง" : "🖨️ Print Guide");
+        }
+    }
+}
+
 function showLicenseChecklist(type, period, expiry) {
+    resetPrintGuideLock();
     sendGeccLog('NONG_NAMTANG', 'KIOSK', 'LICENSE_CHECK', `${type} (${expiry})`, 'BUTTON', 'SUCCESS');
     const isThai = window.currentLang === 'th';
     const displayType = formatLicenseTypeByLang(type, isThai);
@@ -2251,17 +2308,31 @@ function showLicenseChecklist(type, period, expiry) {
     }
 
     const printBtnLabel = isThai ? "🖨️ ปริ้นใบนำทาง" : "🖨️ Print Guide";
+    const homeBtnLabel = isThai ? "🏠 กลับหน้าหลัก" : "🏠 Back to Home";
+    const docsText = docs.join('\n');
+    const signature = `${type}|${period}|${expiry}`;
+
     let checklistHTML = "";
     docs.forEach((d, idx) => {
         checklistHTML += `<div class="check-item" onclick="document.getElementById('chk-${idx}').click()"><input type="checkbox" class="doc-check" id="chk-${idx}" onchange="checkChecklist()" onclick="event.stopPropagation()"><label>${d}</label></div>`;
     });
+
+    const safeType = escapeHtmlSafe(displayType);
+    const safeNote = escapeHtmlSafe(note);
+    const encodedType = encodeURIComponent(displayType);
+    const encodedNote = encodeURIComponent(note);
+    const encodedDocs = encodeURIComponent(docsText);
+
     const resultHTML = `
         <div class="checklist-card">
-            <strong style="font-size:22px;">${displayType}</strong><br>
-            <div style="background:#e8f0fe; color:#1a73e8; padding:12px; border-radius:8px; margin-top:10px; font-weight:bold;">💡 ${note}</div>
+            <strong style="font-size:22px;">${safeType}</strong><br>
+            <div style="background:#e8f0fe; color:#1a73e8; padding:12px; border-radius:8px; margin-top:10px; font-weight:bold;">💡 ${safeNote}</div>
             <hr style="margin:15px 0; border:0; border-top:1px solid #eee;">
             ${checklistHTML}
-            <button id="btnPrintGuide" style="display:none;" onclick="printLicenseNote('${displayType}', '${note}', '${docs.join('\\n')}'); setTimeout(() => { backToHomeKeepPerson(); }, 6000);">${printBtnLabel}</button>
+            <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; align-items:center;">
+                <button type="button" id="btnPrintGuide" style="display:none;" onclick="handlePrintGuideClick(this, decodeURIComponent('${encodedType}'), decodeURIComponent('${encodedNote}'), decodeURIComponent('${encodedDocs}'), '${escapeHtmlSafe(signature)}')">${printBtnLabel}</button>
+                <button type="button" id="btnBackHomeChecklist" onclick="resetPrintGuideLock(); backToHomeKeepPerson();" style="padding:10px 16px; border-radius:10px; border:1.5px solid #6c5ce7; background:#ffffff; color:#4834d4; font-family:'Sarabun',sans-serif; font-size:15px; font-weight:700; cursor:pointer;">${homeBtnLabel}</button>
+            </div>
         </div>`;
     displayResponse(resultHTML);
 
