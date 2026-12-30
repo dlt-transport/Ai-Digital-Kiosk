@@ -1,5 +1,5 @@
 /**
- * 🚀 สมองกลน้องนำทาง - Ultimate Hybrid Version (v6.0 Sandbox Smart Intelligence)
+ * 🚀 สมองกลน้องนำทาง - Ultimate Hybrid Version (v6.1 Sandbox Smart Intelligence)
  * + [KIOSK-PC] คงโครงสร้างและฟีเจอร์ฝั่งตู้คีออสก์ Windows เดิมครบ 100% (Face-API, WAV/MP3, WakeWord, คัดกรองใบขับขี่, คิว, ฟอร์ม, แปลการ์ด TH/EN)
  * + [MOBILE/TABLET & LIFF] ใช้เสียง ResponsiveVoice โทนเดียวทั้งทักทายและตอบคำถาม (แก้ปัญหาแท็บเล็ตไม่อ่านเสียง),
  *                          แยกความเร็วทักทายกับตอบคำถาม, อ่านต่อเนื่องเป็นก้อนเดียว และตัดคำว่า "ข้อ" ออกแล้ว
@@ -608,9 +608,11 @@ function extractFocusedAnswer(fullAnswer, subIntentOrList, conditionType = null)
     return null;
 }
 
+const SHOW_ANSWER_ACTION_CHIPS = false;
+
 // 🟢 สร้างปุ่มลัดถามต่อ + ปุ่มเครื่องมือคัดกรอง/เช็กภาษี + ปุ่มบริการหน้าตู้
 function buildQuickFollowUpChipsHtml(fullAnswer, currentSubIntent) {
-    if (!fullAnswer) return '';
+    if (!SHOW_ANSWER_ACTION_CHIPS || !fullAnswer) return '';
     const isTh = window.currentLang === 'th';
     const currentSet = new Set(Array.isArray(currentSubIntent) ? currentSubIntent : (currentSubIntent ? [currentSubIntent] : []));
 
@@ -1664,9 +1666,10 @@ function completeLoading() {
         const liffGreetingSpeech = isTh
             ? "น้องนำทาง สวัสดีครับ มีข้อสงสัยตรงไหนสามารถสอบถามน้องนำทางได้เลย"
             : liffGreetingDisplay;
-        const liffHintText = isTh
-            ? "แตะคำถามที่พบบ่อยด้านล่าง พิมพ์คำถาม หรือกดปุ่มไมค์เพื่อสอบถามได้เลยครับ"
-            : "Tap a FAQ below, type your question, or press the mic button to speak.";
+        renderLiffWelcomeCard(
+            isTh ? "น้องนำทาง สวัสดีครับ มีข้อสงสัยตรงไหนสามารถสอบถามน้องนำทางได้เลย" : "Hello! I am Nong Namtang. Feel free to ask me anything about transport services.",
+            isTh ? "พิมพ์คำถาม หรือกดปุ่มไมค์เพื่อพูดสอบถามได้เลยครับ" : "Type your question or press the mic button to speak."
+        );
 
         if (isAtHome) {
             renderLiffWelcomeCard(liffGreetingDisplay, liffHintText);
@@ -3501,7 +3504,9 @@ function updateLottie(state) {
 
 function displayResponse(text) {
     const responseEl = document.getElementById('response-text');
-    if (responseEl) responseEl.innerHTML = text.replace(/\n/g, '<br>');
+    if (!responseEl) return;
+    const str = String(text || '');
+    responseEl.innerHTML = /<[a-z][\s\S]*>/i.test(str) ? str : str.replace(/\n/g, '<br>');
 }
 
 // --- โหลด Database ---
