@@ -758,7 +758,7 @@
   </div>
 
   <script src="https://code.responsivevoice.org/responsivevoice.js"></script>
-  <script src="script.js?v=5.9"></script>
+  <script src="script.js?v=6.0"></script>
 
   <script>
     function safeCancelSpeech() {
@@ -879,6 +879,8 @@
     let showSetupOnFail = false;
     let wsReconnectEnabled = true;
     let wsReconnectTimer = null;
+    let _suppressIdCardStatusUntil = 0;
+    let _formPrintAutoHomeTimer = null;
 
     function stopIdCardAutoClearTimer() {
         if (idCardAutoClearTimer) { clearTimeout(idCardAutoClearTimer); idCardAutoClearTimer = null; }
@@ -973,7 +975,9 @@
                     stopIdCardAutoClearTimer();
                     clearIdCardDOM();
                     setPrintBtnReady(false);
-                    document.getElementById('response-text').innerText = "💳 ระบบพร้อมใช้งาน กรุณาเสียบบัตรประชาชนที่เครื่องอ่าน...";
+                    if (Date.now() >= _suppressIdCardStatusUntil) {
+                        document.getElementById('response-text').innerText = "💳 ระบบพร้อมใช้งาน กรุณาเสียบบัตรประชาชนที่เครื่องอ่าน...";
+                    }
                     return;
                 }
 
@@ -1152,6 +1156,7 @@
                 body: JSON.stringify({ type: 'copy', pdfBase64: pdfBase64 })
             });
 
+            _suppressIdCardStatusUntil = Date.now() + 4500;
             if (wsClient && wsClient.readyState === WebSocket.OPEN) {
                 wsClient.send(JSON.stringify({ action: 'delete-data' }));
             }
@@ -1508,6 +1513,7 @@
                 })
             });
 
+            _suppressIdCardStatusUntil = Date.now() + 5500;
             if (wsClient && wsClient.readyState === WebSocket.OPEN) {
                 wsClient.send(JSON.stringify({ action: 'delete-data' }));
             }
@@ -1515,8 +1521,11 @@
             closeKioskPdfPreview();
             closeFormServiceModal(true);
             document.getElementById('response-text').innerText = "🎉 สั่งพิมพ์เอกสารคำขอเรียบร้อยแล้วครับ นำไปยื่นที่ช่องบริการได้เลยนะครับ";
-            setTimeout(() => {
-                if (!window.isQueueOpen && typeof backToHomeKeepPerson === 'function') {
+            if (_formPrintAutoHomeTimer) clearTimeout(_formPrintAutoHomeTimer);
+            _formPrintAutoHomeTimer = setTimeout(() => {
+                _formPrintAutoHomeTimer = null;
+                const respEl = document.getElementById('response-text');
+                if (!window.isQueueOpen && respEl && respEl.innerText.includes('สั่งพิมพ์เอกสารคำขอเรียบร้อย') && typeof backToHomeKeepPerson === 'function') {
                     backToHomeKeepPerson();
                 }
             }, 5000);
