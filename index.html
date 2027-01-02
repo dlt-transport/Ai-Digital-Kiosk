@@ -20,7 +20,6 @@
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;500;800&family=Kanit:wght@300;500;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
   
-  <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
   <!-- 🟢 โหลด html2pdf และ face-api เฉพาะโหมดตู้คีออสก์ เพื่อให้ LINE LIFF บนมือถือเปิดเร็วขึ้น -->
   <script>
     if (!window.IS_LIFF_MODE) {
@@ -112,14 +111,69 @@
     .btn-lang.active { border-color: var(--primary); background: #f0edff; color: var(--primary); font-weight: bold; }
     .btn-mute.muted { background: var(--accent); color: white; border-color: var(--accent); }
 
-    .avatar-container { 
-      width: clamp(120px, 18dvh, 200px);
-      height: clamp(120px, 18dvh, 200px);
-      margin-bottom: 1.5dvh; 
-      border-radius: 50%; background: white; box-shadow: 0 5px 15px rgba(0,0,0,0.1); 
-      overflow: hidden; flex-shrink: 0; 
+    .avatar-container {
+      width: clamp(230px, 36vw, 320px);
+      height: clamp(124px, 17dvh, 170px);
+      margin-bottom: 1.5dvh;
+      border-radius: 30px;
+      background: radial-gradient(ellipse at 50% 35%, #0c1324 0%, #05070c 78%);
+      border: 3px solid #2b3248;
+      box-shadow:
+        0 0 0 3px rgba(108, 92, 231, 0.18),
+        0 10px 24px rgba(10, 16, 36, 0.22),
+        inset 0 0 18px rgba(0, 212, 255, 0.12);
+      overflow: hidden;
+      flex-shrink: 0;
+      position: relative;
+      transition: border-color 0.35s ease, box-shadow 0.35s ease;
     }
-    #lottie-canvas { width: 100%; height: 100%; }
+    /* เงาสะท้อนกระจกหน้ากากหุ่นยนต์บางๆ ด้านบน */
+    .avatar-container::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 8%;
+      right: 8%;
+      height: 36%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0) 100%);
+      border-radius: 0 0 50% 50%;
+      pointer-events: none;
+      z-index: 3;
+    }
+    /* สีแถบไฟรอบกรอบเปลี่ยนตามอารมณ์ */
+    .avatar-container[data-emotion="speaking"] {
+      border-color: #22d3ee;
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.24), 0 10px 24px rgba(0, 180, 230, 0.24);
+    }
+    .avatar-container[data-emotion="listening"] {
+      border-color: #00b894;
+      box-shadow: 0 0 0 3px rgba(0, 184, 148, 0.26), 0 10px 24px rgba(0, 184, 148, 0.24);
+    }
+    .avatar-container[data-emotion="thinking"] {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(108, 92, 231, 0.26), 0 10px 24px rgba(108, 92, 231, 0.24);
+    }
+    .avatar-container[data-emotion="happy"] {
+      border-color: #ff6b9d;
+      box-shadow: 0 0 0 3px rgba(255, 107, 157, 0.24), 0 10px 24px rgba(255, 107, 157, 0.22);
+    }
+    .avatar-container[data-emotion="confused"] {
+      border-color: #f59e0b;
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.24), 0 10px 24px rgba(245, 158, 11, 0.20);
+    }
+    .avatar-container[data-emotion="sleepy"] {
+      border-color: #1f2538;
+      box-shadow: 0 6px 16px rgba(10, 16, 36, 0.16);
+    }
+    .avatar-container.festival-active {
+      border-color: var(--festival-color, #f59e0b) !important;
+    }
+    #nong-face-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: pointer;
+    }
 
     .display-box { 
       background: white; border-radius: 16px; 
@@ -363,7 +417,7 @@
       display: none;
       width: auto;       /* 🟢 ให้สัดส่วนภาพย่อ-ขยายสมดุล ไม่บิดเบี้ยว */
       height: auto;
-      max-height: 100%;  /* 🟢 ล็อกความสูงพร็อพไม่ให้สูงเกินวงกลมน้องนำทาง */
+      max-height: 100%;  /* 🟢 ล็อกความสูงพร็อพไม่ให้สูงเกินหน้ากากน้องนำทาง */
       will-change: transform, filter;
     }
     .festival-prop-right {
@@ -488,10 +542,9 @@
       background: transparent;
     }
     html.liff-mode .avatar-container {
-      width: clamp(96px, 14dvh, 132px);
-      height: clamp(96px, 14dvh, 132px);
-      border: 3px solid #ffffff;
-      box-shadow: 0 8px 20px rgba(108, 92, 231, 0.16);
+      width: clamp(190px, 54vw, 240px);
+      height: clamp(104px, 13.5dvh, 130px);
+      border-radius: 26px;
     }
     html.liff-mode .avatar-stage {
       margin-bottom: 1.2dvh;
@@ -565,8 +618,8 @@
       <div class="avatar-stage" id="avatar-stage">
         <div class="avatar-wrapper">
           <img id="festival-prop-left" class="festival-prop festival-prop-left" src="" alt="" onerror="this.style.display='none'">
-          <div class="avatar-container">
-            <lottie-player id="lottie-canvas" src="https://lottie.host/568e8594-a319-4491-bf10-a0f5c012fc76/6S3urqybG5.json" background="transparent" speed="1" loop autoplay></lottie-player>
+          <div class="avatar-container" id="avatar-visor" data-emotion="idle">
+            <canvas id="nong-face-canvas"></canvas>
           </div>
           <img id="festival-prop-right" class="festival-prop festival-prop-right" src="" alt="" onerror="this.style.display='none'">
           <div id="festival-badge" class="festival-badge"></div>
@@ -758,7 +811,8 @@
   </div>
 
   <script src="https://code.responsivevoice.org/responsivevoice.js"></script>
-  <script src="script.js?v=6.0"></script>
+  <script src="face.js?v=1.0"></script>
+  <script src="script.js?v=6.1"></script>
 
   <script>
     function safeCancelSpeech() {
@@ -810,7 +864,7 @@
       if (typeof unlockMobileAudio === 'function') unlockMobileAudio();
       const input = document.getElementById('userInput');
       if (input.value.trim()) {
-        window._lastInputMethod = 'TEXT'; // ⬅️ เพิ่มบรรทัดนี้
+        window._lastInputMethod = 'TEXT';
         processQuery(input.value.trim());
         input.value = '';
       }
@@ -894,6 +948,7 @@
         if (respEl) {
             respEl.innerText = `✨ โหลดข้อมูลสำเร็จ! กรุณากดปุ่มด้านล่างเพื่อยืนยันการพิมพ์สำเนา`;
         }
+        if (window.NongNamthangFace) window.NongNamthangFace.flashEmotion('happy', 2500);
 
         idCardCountdownInterval = setInterval(() => {
             timeLeft--;
@@ -1169,13 +1224,15 @@
             }, 5000);
 
             document.getElementById('response-text').innerText = "🎉 สั่งพิมพ์สำเนาบัตรประชาชนเรียบร้อยแล้ว";
+            if (window.NongNamthangFace) window.NongNamthangFace.flashEmotion('happy', 2500);
             if (typeof sendGeccLog === 'function') {
-                sendGeccLog('NONG_NAMTANG', 'KIOSK', 'ID_COPY', 'พิมพ์สำเนาบัตรประชาชน', 'SMARTCARD', 'SUCCESS'); // ⬅️ เพิ่มจุดนี้
+                sendGeccLog('NONG_NAMTANG', 'KIOSK', 'ID_COPY', 'พิมพ์สำเนาบัตรประชาชน', 'SMARTCARD', 'SUCCESS');
             }
         } catch (error) {
             document.getElementById('response-text').innerText = "❌ เกิดข้อผิดพลาด";
+            if (window.NongNamthangFace) window.NongNamthangFace.flashEmotion('confused', 2500);
             if (typeof sendGeccLog === 'function') {
-                sendGeccLog('NONG_NAMTANG', 'KIOSK', 'ID_COPY', error.message || 'PRINT_ERROR', 'SMARTCARD', 'ERROR'); // ⬅️ เพิ่มจุดนี้
+                sendGeccLog('NONG_NAMTANG', 'KIOSK', 'ID_COPY', error.message || 'PRINT_ERROR', 'SMARTCARD', 'ERROR');
             }
             clearIdCardDOM();
         }
@@ -1521,6 +1578,7 @@
             closeKioskPdfPreview();
             closeFormServiceModal(true);
             document.getElementById('response-text').innerText = "🎉 สั่งพิมพ์เอกสารคำขอเรียบร้อยแล้วครับ นำไปยื่นที่ช่องบริการได้เลยนะครับ";
+            if (window.NongNamthangFace) window.NongNamthangFace.flashEmotion('happy', 2500);
             if (_formPrintAutoHomeTimer) clearTimeout(_formPrintAutoHomeTimer);
             _formPrintAutoHomeTimer = setTimeout(() => {
                 _formPrintAutoHomeTimer = null;
@@ -1774,7 +1832,6 @@
 
     function startInspectorScanner() {
         const videoEl = document.getElementById('video');
-        const lottiePlayer = document.getElementById('lottie-canvas');
         
         setInterval(async () => {
             if (!inspectorMatcher || window.isBusy || !videoEl || videoEl.paused || hasGreetedVIPOnce || window.isQueueOpen) return;
@@ -1794,9 +1851,8 @@
                     if (typeof stopAllSpeech === 'function') stopAllSpeech();
                     safeCancelSpeech(); 
 
-                    if (lottiePlayer) {
-                        lottiePlayer.load('https://lottie.host/79a24a65-7d74-4ff7-8ac5-bb3eeaa49073/4BES9eWBuE.json');
-                    }
+                    if (typeof updateLottie === 'function') updateLottie('talking');
+                    if (window.NongNamthangFace) window.NongNamthangFace.triggerGreetingSmile(2600);
 
                     const msg = "สวัสดีครับ ท่านผู้ตรวจราชการ ผม 'น้องนำทาง' ระบบผู้ช่วยอัจฉริยะ AI ประจำสำนักงานขนส่งสาขาอำเภอพยัคฆภูมิพิสัย ยินดีต้อนรับครับ! หน้าที่ของผมคือการเป็นด่านหน้า ดูแลประชาชนแบบครบวงจร ตั้งแต่ให้คำแนะนำเบื้องต้น ช่วยพิมพ์สำเนาบัตรประชาชน คัดกรองเอกสารใบขับขี่ และออกบัตรคิวอัตโนมัติ เพื่อลดความแออัด ลดระยะเวลาการรอคอย และยกระดับหน่วยงานของเราสู่การเป็น สมาร์ท ออฟฟิศ อย่างเต็มรูปแบบครับ";
                     document.getElementById('response-text').innerText = msg;
@@ -1806,20 +1862,14 @@
                         vipAudio.currentTime = 0;
                         vipAudio.play().catch(e => {
                             window.isBusy = false; 
-                            if (lottiePlayer) {
-                                lottiePlayer.load('https://lottie.host/568e8594-a319-4491-bf10-a0f5c012fc76/6S3urqybG5.json');
-                            }
+                            if (typeof updateLottie === 'function') updateLottie('idle');
                         });
                         vipAudio.onended = () => {
-                            if (lottiePlayer) {
-                                lottiePlayer.load('https://lottie.host/568e8594-a319-4491-bf10-a0f5c012fc76/6S3urqybG5.json');
-                            }
+                            if (typeof updateLottie === 'function') updateLottie('idle');
                             window.isBusy = false; 
                         };
                     } else {
-                        if (lottiePlayer) {
-                            lottiePlayer.load('https://lottie.host/568e8594-a319-4491-bf10-a0f5c012fc76/6S3urqybG5.json');
-                        }
+                        if (typeof updateLottie === 'function') updateLottie('idle');
                         window.isBusy = false;
                     }
                 }
