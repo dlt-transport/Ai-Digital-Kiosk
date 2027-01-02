@@ -1531,8 +1531,7 @@ function toggleListening() {
         window.hasSubmittedCurrentMic = false;
         window.recognition.lang = window.currentLang === 'th' ? 'th-TH' : 'en-US';
         window.recognition.continuous = true;
-        updateLottie('thinking');
-
+        updateLottie('listening');
         const startLiffMic = () => {
             try {
                 window.recognition.start();
@@ -1572,7 +1571,7 @@ function toggleListening() {
         updateLottie('idle');
         window.isManualAborted = true;
     } else {
-        updateLottie('thinking');
+        updateLottie('listening');
         window.recognition.lang = window.currentLang === 'th' ? 'th-TH' : 'en-US';
         setTimeout(() => {
             try {
@@ -1591,6 +1590,7 @@ function updateMicUI(isActive) {
     const micBtn = document.getElementById('micBtn');
     const statusText = document.getElementById('statusText');
     if (micBtn) micBtn.classList.toggle('recording', isActive);
+    if (isActive) updateLottie('listening');
     if (statusText) {
         if (isActive) {
             statusText.dataset.hasError = '0';
@@ -2110,6 +2110,21 @@ async function detectPerson() {
                 (prev.detection.box.width > current.detection.box.width) ? prev : current
             );
 
+            // 👀 สบตาตามตำแหน่งใบหน้าคนจริง (กลับแกน X สำหรับกล้องหน้า)
+            if (window.NongNamthangFace && video) {
+                const box = face.detection.box;
+                const vw = video.videoWidth || 640;
+                const vh = video.videoHeight || 480;
+                const faceCenterX = box.x + (box.width / 2);
+                const faceEyeY = box.y + (box.height * 0.35);
+                const nx = -((faceCenterX / vw) * 2 - 1);
+                const ny = ((faceEyeY / vh) * 2 - 1);
+                window.NongNamthangFace.lookAt(nx, ny);
+                if (window.NongNamthangFace.getEmotion() === 'sleepy') {
+                    window.NongNamthangFace.setEmotion('idle');
+                }
+            }
+
             if (personInFrameTime === null) personInFrameTime = now;
             window.detectedGender = face.gender;
             window.detectedGenderProbability = face.genderProbability;
@@ -2132,6 +2147,25 @@ async function detectPerson() {
             }
             lastSeenTime = now;
         } else {
+            // 😴 กลับมามองตรงกลาง และพักสายตาเมื่อไม่มีคนหน้าตู้เกิน 15 วินาที
+            if (window.NongNamthangFace) {
+                if (now - lastSeenTime > 2500) {
+                    window.NongNamthangFace.resetLook();
+                }
+                if (
+                    personInFrameTime === null &&
+                    isAtHome &&
+                    !window.isBusy &&
+                    !window.isAudioPlaying &&
+                    !window.isListening &&
+                    !window.isQueueOpen &&
+                    (now - lastSeenTime > 15000) &&
+                    window.NongNamthangFace.getEmotion() === 'idle'
+                ) {
+                    window.NongNamthangFace.setEmotion('sleepy');
+                }
+            }
+
             if (window.isBusy || window.isAudioPlaying) {
                 if (personInFrameTime !== null && walkAwayTimer === null && !isAtHome) {
                     walkAwayTimer = setTimeout(() => {
@@ -2177,7 +2211,6 @@ async function detectPerson() {
         }
     } catch (e) {}
 }
-
 function greetUser() {
     if (isLiffMode() || window.hasGreeted || window.isBusy || window.isQueueOpen) return;
     forceUnmute();
@@ -2193,6 +2226,7 @@ function greetUser() {
             window.allowWakeWord = true;
             if (typeof startWakeWord === 'function') startWakeWord();
         }, true);
+        if (window.NongNamthangFace) window.NongNamthangFace.triggerGreetingSmile(2400);
         return;
     }
 
@@ -2210,6 +2244,7 @@ function greetUser() {
         window.allowWakeWord = true;
         if (typeof startWakeWord === 'function') startWakeWord();
     });
+    if (window.NongNamthangFace) window.NongNamthangFace.triggerGreetingSmile(2400);
 }
 
 function greetWelcomeBack() {
@@ -2230,6 +2265,7 @@ function greetWelcomeBack() {
             window.allowWakeWord = true;
             if (typeof startWakeWord === 'function') startWakeWord();
         }, true);
+        if (window.NongNamthangFace) window.NongNamthangFace.triggerGreetingSmile(2400);
         return;
     }
 
@@ -2247,6 +2283,7 @@ function greetWelcomeBack() {
         window.allowWakeWord = true;
         if (typeof startWakeWord === 'function') startWakeWord();
     });
+    if (window.NongNamthangFace) window.NongNamthangFace.triggerGreetingSmile(2400);
 }
 
 // --- ระบบคัดกรองใบขับขี่ (ทำงานเฉพาะโหมดตู้คีออสก์) ---
@@ -2649,11 +2686,13 @@ function getResponse(userQuery) {
         if (!isLiffMode() && window.currentLang === 'th') {
             playAudioLink("https://dlt-transport.github.io/sound/ขออภัยครับ_น้องหาข้อมูลไม่พบ_กรุณาติดต่อเจ้าหน้าที่นะครับ.wav", () => {
                 window.isBusy = false;
+                if (window.NongNamthangFace) window.NongNamthangFace.flashEmotion('confused', 2800);
                 setTimeout(renderFAQButtons, 1000);
             });
         } else {
             speak(noDataMsg, () => {
                 window.isBusy = false;
+                if (window.NongNamthangFace) window.NongNamthangFace.flashEmotion('confused', 2800);
                 if (!isLiffMode()) setTimeout(renderFAQButtons, 1000);
             });
         }
@@ -3232,14 +3271,8 @@ function editDistance(s1, s2) {
 }
 
 function updateLottie(state) {
-    const player = document.getElementById('lottie-canvas');
-    if (!player || typeof player.load !== 'function') return;
-    const assets = {
-        'idle': 'https://lottie.host/568e8594-a319-4491-bf10-a0f5c012fc76/6S3urqybG5.json',
-        'thinking': 'https://lottie.host/e742c203-f211-4521-a5aa-96cd5248d4b8/CKCd2cqmGj.json',
-        'talking': 'https://lottie.host/79a24a65-7d74-4ff7-8ac5-bb3eeaa49073/4BES9eWBuE.json'
-    };
-    try { player.load(assets[state]); } catch (e) {}
+    if (!window.NongNamthangFace) return;
+    window.NongNamthangFace.setEmotion(state || 'idle');
 }
 
 function displayResponse(text) {
@@ -3377,6 +3410,9 @@ function renderFeedbackButtons() {
 
 async function submitFeedback(result) {
     const isTh = window.currentLang === 'th';
+    if (window.NongNamthangFace) {
+        window.NongNamthangFace.flashEmotion(result === 'CORRECT' ? 'happy' : 'confused', 2500);
+    }
     const meta = window._lastMatchMeta || {};
     const params = new URLSearchParams({
         action: 'feedback',
