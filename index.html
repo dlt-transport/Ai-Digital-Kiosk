@@ -26,6 +26,12 @@
       document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"><\/script>');
       document.write('<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js"><\/script>');
     }
+    (function () {
+      const p = new URLSearchParams(window.location.search);
+      if (!window.IS_LIFF_MODE && p.get('hideFace') === '1') {
+        document.documentElement.classList.add('hide-face-mode');
+      }
+    })();
   </script>
 
   <link rel="icon" type="image/png" href="59424.png">
@@ -588,6 +594,9 @@
       padding: 8px 10px;
       border-color: #d8d4ff;
     }
+    html.hide-face-mode .avatar-stage {
+      display: none !important;
+    }
   </style>
 </head>
 <body>
@@ -829,6 +838,64 @@
   <script src="https://code.responsivevoice.org/responsivevoice.js"></script>
   <script src="face.js?v=1.2"></script>
   <script src="script.js?v=6.2"></script>
+  <!-- 📡 สะพานซิงก์ใบหน้าน้องนำทางไปยังแท็บเล็ตฝั่งซ้ายผ่าน WebSocket เดิม -->
+  <script>
+    (function initExternalFaceBridge() {
+      if (window.IS_LIFF_MODE || !window.NongNamthangFace) return;
+
+      window._lastFestivalPayload = { active: false };
+
+      window.sendFaceSync = function (payload) {
+        if (typeof wsClient === 'undefined' || !wsClient || wsClient.readyState !== WebSocket.OPEN) return;
+        try {
+          wsClient.send(JSON.stringify({ action: 'face-sync', ...payload }));
+        } catch (e) {}
+      };
+
+      const face = window.NongNamthangFace;
+      const origSetEmotion = face.setEmotion.bind(face);
+      const origWakeUp = face.wakeUp.bind(face);
+      const origFlash = face.flashEmotion.bind(face);
+      const origSmile = face.triggerGreetingSmile.bind(face);
+      const origLookAt = face.lookAt.bind(face);
+      const origResetLook = face.resetLook.bind(face);
+      const origBlink = face.blink.bind(face);
+
+      face.setEmotion = (emotion) => {
+        origSetEmotion(emotion);
+        window.sendFaceSync({ cmd: 'setEmotion', emotion });
+      };
+      face.wakeUp = (durationMs = 850) => {
+        origWakeUp(durationMs);
+        window.sendFaceSync({ cmd: 'wakeUp', durationMs });
+      };
+      face.flashEmotion = (emotion, durationMs = 2400) => {
+        origFlash(emotion, durationMs);
+        window.sendFaceSync({ cmd: 'flashEmotion', emotion, durationMs });
+      };
+      face.triggerGreetingSmile = (durationMs = 2400) => {
+        origSmile(durationMs);
+        window.sendFaceSync({ cmd: 'triggerGreetingSmile', durationMs });
+      };
+      face.lookAt = (x, y) => {
+        origLookAt(x, y);
+        window.sendFaceSync({ cmd: 'lookAt', x, y });
+      };
+      face.resetLook = () => {
+        origResetLook();
+        window.sendFaceSync({ cmd: 'resetLook' });
+      };
+      face.blink = (isDouble = false) => {
+        origBlink(isDouble);
+        window.sendFaceSync({ cmd: 'blink', isDouble });
+      };
+
+      // หันมองไปทางขวา (จอตู้คีออสก์) เหมือนช่วยดูหน้าจอด้วยกันตอนเปิดคิวหรือแบบฟอร์ม
+      window.glanceTowardKioskScreen = function () {
+        window.sendFaceSync({ cmd: 'lookAt', x: 0.78, y: 0.15, raw: true });
+      };
+    })();
+  </script>
 
   <script>
     function safeCancelSpeech() {
@@ -1041,6 +1108,14 @@
         wsClient.onmessage = async function(event) {
             try {
                 const response = JSON.parse(event.data);
+
+                if (response.action === 'face-display-hello') {
+                if (window.sendFaceSync) {
+                window.sendFaceSync({ cmd: 'setEmotion', emotion: window.NongNamthangFace ? window.NongNamthangFace.getEmotion() : 'idle' });
+                window.sendFaceSync({ cmd: 'festival', payload: window._lastFestivalPayload || { active: false } });
+                  }
+                  return;
+               }
 
                 if (response.status === 'deleted' || response.status === 'removed' || response.status === 'empty' || response.status === 'no_card') {
                     stopIdCardAutoClearTimer();
@@ -1291,6 +1366,7 @@
             window.isBusy = true;
 
             modal.style.display = 'flex';
+            if (typeof window.glanceTowardKioskScreen === 'function') window.glanceTowardKioskScreen();
             updateInteractionTime();
             
             const msg = window.currentLang === 'th' ? "กรุณากดคิวเลือกประเภทงานบริการ หรือสแกนคิวอาโค้ดเพื่อรับแจ้งคิวออนไลน์ได้เลยครับ" : "Please select a service to get your queue ticket.";
@@ -1431,6 +1507,7 @@
             }
 
             modal.style.display = 'flex';
+            if (typeof window.glanceTowardKioskScreen === 'function') window.glanceTowardKioskScreen();
             updateInteractionTime();
             if (typeof lastSeenTime !== 'undefined' && lastSeenTime > Date.now()) {
                 lastSeenTime = Date.now();
@@ -2006,6 +2083,8 @@
                 badgeEl.innerText = badgeText;
                 badgeEl.style.display = 'block';
             }
+            window._lastFestivalPayload = { active: true, imgLeft, imgRight, badgeText, color: themeCol };
+            if (window.sendFaceSync) window.sendFaceSync({ cmd: 'festival', payload: window._lastFestivalPayload });
 
             break;
         }
