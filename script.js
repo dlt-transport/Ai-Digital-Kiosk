@@ -1454,6 +1454,7 @@ function initSpeechRecognition(forceNew = false) {
         if (window.isManualAborted || window.isBusy || window.isAudioPlaying || window.isQueueOpen) {
             return;
         }
+        updateLottie('idle');
         if (typeof startWakeWord === "function" && !isAtHome) {
             startWakeWord();
         }
