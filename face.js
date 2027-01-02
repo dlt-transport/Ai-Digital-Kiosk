@@ -1,8 +1,8 @@
 /**
- * 🤖 NongNamthangFace Engine v1.1 (Smart Visor — LOOI Style)
+ * 🤖 NongNamthangFace Engine v1.2 (Smart Visor — LOOI Style)
  * - วาดหน้าตาน้องนำทางด้วย HTML5 Canvas 60fps (ไม่ต้องใช้ Lottie / ไม่มีไฟล์ภายนอก)
- * - รองรับ 7 อารมณ์: idle, happy, listening (รูปหู+คลื่นเสียง), thinking, speaking/talking (ปากขยับคลีนๆ), confused, sleepy (พร้อมตัว zzZZ ลอยขึ้น)
- * - รองรับสบตาจากพิกัด face-api.js จริง + โหมดหลับ/ตื่นอัตโนมัติ + เผื่อท่อส่งค่าแกน X ไปคุมเซอร์โว ESP32
+ * - รองรับ 8 อารมณ์: idle, happy, listening (รูปหู+คลื่นเสียง), thinking, speaking/talking (ปากขยับคลีนๆ), confused, sleepy (ตัว zzZZ ลอยขึ้น), surprised (สะดุ้งตื่นพร้อมเครื่องหมาย !)
+ * - รองรับสบตาจากพิกัด face-api.js จริง + โหมดหลับ/สะดุ้งตื่นอัตโนมัติ + เผื่อท่อส่งค่าแกน X ไปคุมเซอร์โว ESP32
  */
 (function () {
   'use strict';
@@ -11,7 +11,9 @@
     talking: 'speaking',
     normal: 'idle',
     sleep: 'sleepy',
-    error: 'confused'
+    error: 'confused',
+    startled: 'surprised',
+    wakeup: 'surprised'
   };
 
   const EMOTION_PRESETS = {
@@ -21,7 +23,8 @@
     thinking:  { topLid: 0.14, bottomLid: 0.05, smileCurve: 0.00, tilt: -0.05, scaleX: 0.96, scaleY: 0.92, glow: 20 },
     speaking:  { topLid: 0.00, bottomLid: 0.08, smileCurve: 0.16, tilt: 0.00, scaleX: 1.04, scaleY: 0.98, glow: 28 },
     confused:  { topLid: 0.04, bottomLid: 0.00, smileCurve: 0.00, tilt: 0.15, scaleX: 0.98, scaleY: 1.00, glow: 22 },
-    sleepy:    { topLid: 0.62, bottomLid: 0.22, smileCurve: 0.00, tilt: 0.00, scaleX: 1.02, scaleY: 0.80, glow: 12 }
+    sleepy:    { topLid: 0.62, bottomLid: 0.22, smileCurve: 0.00, tilt: 0.00, scaleX: 1.02, scaleY: 0.80, glow: 12 },
+    surprised: { topLid: 0.00, bottomLid: 0.00, smileCurve: 0.00, tilt: 0.00, scaleX: 1.12, scaleY: 1.24, glow: 36 }
   };
 
   let canvas = null;
@@ -84,6 +87,12 @@
   let lastZSpawn = 0;
   let zSpawnStep = 0;
 
+  const wakeBurst = {
+    active: false,
+    timer: 0,
+    duration: 0.85
+  };
+
   function lerp(a, b, t) {
     return a + (b - a) * t;
   }
@@ -119,7 +128,7 @@
   }
 
   function triggerBlink(isDouble = false) {
-    if (currentEmotion === 'sleepy') return;
+    if (currentEmotion === 'sleepy' || currentEmotion === 'surprised') return;
     if (blinkState.phase === 'open') {
       blinkState.phase = 'closing';
       blinkState.timer = 0;
@@ -128,8 +137,8 @@
   }
 
   function updateBlink(now, dt) {
-    if (currentEmotion === 'sleepy') {
-      blinkState.value = lerp(blinkState.value, 0, Math.min(1, dt * 8));
+    if (currentEmotion === 'sleepy' || currentEmotion === 'surprised') {
+      blinkState.value = lerp(blinkState.value, 0, Math.min(1, dt * 14));
       blinkState.phase = 'open';
       return;
     }
@@ -218,6 +227,12 @@
         targetWidth = 0.74;
         targetSmile = 0.92;
         targetAlpha = mouthOnlyWhenTalking ? 0.55 : 0.96;
+      } else if (currentEmotion === 'surprised') {
+        targetOpen = 0.50;
+        targetWidth = 0.34;
+        targetRound = 0.95;
+        targetSmile = 0.0;
+        targetAlpha = 1.0;
       } else if (currentEmotion === 'listening') {
         targetOpen = 0.05;
         targetWidth = 0.46;
@@ -243,7 +258,7 @@
       }
     }
 
-    const openSpeed = isSpeaking || manualMouthOpen !== null ? 22 : 10;
+    const openSpeed = (isSpeaking || currentEmotion === 'surprised' || manualMouthOpen !== null) ? 22 : 10;
     mouth.open        = lerp(mouth.open, targetOpen, Math.min(1, dt * openSpeed));
     mouth.widthFactor = lerp(mouth.widthFactor, targetWidth, Math.min(1, dt * 12));
     mouth.smile       = lerp(mouth.smile, targetSmile, Math.min(1, dt * 10));
@@ -322,6 +337,40 @@
     ctx.shadowBlur = 10;
     ctx.fillStyle = '#7ef3ff';
     ctx.fillText(z.char, 0, 0);
+    ctx.restore();
+  }
+
+  // เครื่องหมายตกใจ "!" สีเหลืองทองเด้งขึ้นตอนสะดุ้งตื่น
+  function drawWakeExclamation(cx, cy, baseH, progress) {
+    const popScale = progress < 0.22
+      ? (progress / 0.22) * 1.24
+      : (progress < 0.38 ? lerp(1.24, 1.0, (progress - 0.22) / 0.16) : 1.0);
+    const alpha = progress < 0.12
+      ? progress / 0.12
+      : (progress > 0.68 ? (1 - progress) / 0.32 : 1.0);
+    const floatY = -Math.sin(Math.min(1, progress * 1.35) * Math.PI * 0.5) * (baseH * 0.22);
+
+    const barW = Math.max(4.5, baseH * 0.14);
+    const barH = Math.max(14, baseH * 0.42);
+    const dotR = barW * 0.58;
+
+    ctx.save();
+    ctx.translate(cx, cy + floatY);
+    ctx.rotate(0.16);
+    ctx.scale(popScale, popScale);
+    ctx.globalAlpha = clamp(alpha, 0, 1);
+
+    ctx.shadowColor = 'rgba(255, 212, 59, 0.92)';
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = '#ffe066';
+
+    drawRoundedRectPath(-barW / 2, -barH * 0.72, barW, barH, barW / 2);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(0, barH * 0.48, dotR, 0, Math.PI * 2);
+    ctx.fill();
+
     ctx.restore();
   }
 
@@ -629,7 +678,7 @@
       targetRight.tilt = 0.04;
     }
 
-    const eyeSpeed = Math.min(1, dt * 10);
+    const eyeSpeed = Math.min(1, dt * (visualEyeEmotion === 'surprised' ? 22 : 10));
     Object.keys(leftEye).forEach(k => {
       leftEye[k]  = lerp(leftEye[k], targetLeft[k], eyeSpeed);
       rightEye[k] = lerp(rightEye[k], targetRight[k], eyeSpeed);
@@ -643,6 +692,19 @@
     earAppear = lerp(earAppear, isListening ? 1 : 0, Math.min(1, dt * 10));
     const targetTilt = isListening ? (listeningEarSide === 'right' ? -0.065 : 0.065) : 0;
     faceTilt = lerp(faceTilt, targetTilt, Math.min(1, dt * 8));
+
+    // 3.5 Startled wake-up hop physics
+    let wakeJumpY = 0;
+    let wakeProgress = 0;
+    if (wakeBurst.active) {
+      wakeBurst.timer += dt;
+      wakeProgress = wakeBurst.timer / wakeBurst.duration;
+      if (wakeProgress >= 1) {
+        wakeBurst.active = false;
+      } else {
+        wakeJumpY = -Math.sin(wakeProgress * Math.PI * 2.2) * Math.exp(-wakeProgress * 3.6) * (height * 0.14);
+      }
+    }
 
     // 4. Visor-optimized proportions
     const eyeBaseH = Math.min(height * 0.42, width * 0.235);
@@ -669,7 +731,7 @@
 
     const leftX  = centerX - eyeSpacing / 2 + leftShiftX;
     const rightX = centerX + eyeSpacing / 2 + rightShiftX;
-    const eyesY  = centerY + shiftY + breathY;
+    const eyesY  = centerY + shiftY + breathY + wakeJumpY;
     const mouthX = centerX + mouthShiftX;
     const mouthY = eyesY + eyeBaseH * 0.72;
 
@@ -736,8 +798,7 @@
 
     for (let i = sleepZs.length - 1; i >= 0; i--) {
       const z = sleepZs[i];
-      // ถ้าตื่นแล้วให้ตัว Z ค้างอยู่ค่อยๆ จางหายไวขึ้น
-      z.life += currentEmotion === 'sleepy' ? dt : dt * 3.8;
+      z.life += currentEmotion === 'sleepy' ? dt : dt * (wakeBurst.active ? 6.0 : 3.8);
       if (z.life >= z.maxLife) {
         sleepZs.splice(i, 1);
         continue;
@@ -747,6 +808,13 @@
       z.y += z.vy * dt;
       z.alpha = p < 0.18 ? (p / 0.18) * 0.92 : (p > 0.68 ? ((1 - p) / 0.32) * 0.92 : 0.92);
       drawSleepZ(z, p);
+    }
+
+    // 9. Startled Exclamation "!" on Wake-Up
+    if (wakeBurst.active) {
+      const exX = Math.min(width - 22, rightX + eyeBaseW * 0.68);
+      const exY = Math.max(26, eyesY - eyeBaseH * 0.24);
+      drawWakeExclamation(exX, exY, eyeBaseH, wakeProgress);
     }
   }
 
@@ -765,6 +833,11 @@
         zSpawnStep = 0;
         lastZSpawn = 0;
       }
+      if (next === 'surprised') {
+        wakeBurst.active = true;
+        wakeBurst.timer = 0;
+        wakeBurst.duration = 0.85;
+      }
       currentEmotion = next;
       syncVisorAttribute();
 
@@ -779,6 +852,28 @@
 
     getEmotion() {
       return currentEmotion;
+    },
+
+    wakeUp(durationMs = 850) {
+      if (flashTimer) {
+        clearTimeout(flashTimer);
+        flashTimer = null;
+      }
+      wakeBurst.active = true;
+      wakeBurst.timer = 0;
+      wakeBurst.duration = Math.max(0.55, durationMs / 1000);
+      flashReturnEmotion = 'idle';
+      currentEmotion = 'surprised';
+      syncVisorAttribute();
+
+      flashTimer = setTimeout(() => {
+        flashTimer = null;
+        if (currentEmotion === 'surprised') {
+          currentEmotion = 'idle';
+          syncVisorAttribute();
+          triggerBlink(true);
+        }
+      }, durationMs);
     },
 
     flashEmotion(emotion, durationMs = 2400) {
@@ -866,10 +961,12 @@
   function bindInteractions() {
     if (!canvas) return;
 
-    // แตะหน้าน้องเพื่อโต้ตอบแบบน่ารัก (ไม่รบกวนการพูดหรือการฟัง)
+    // แตะหน้าน้องตอนหลับ -> สะดุ้งตื่น! / ตอนปกติ -> ยิ้มมีหัวใจ
     canvas.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (currentEmotion === 'idle' || currentEmotion === 'sleepy') {
+      if (currentEmotion === 'sleepy') {
+        API.wakeUp(850);
+      } else if (currentEmotion === 'idle') {
         API.flashEmotion('happy', 1500);
       } else {
         API.blink(true);
