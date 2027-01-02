@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#000000">
+  <title>น้องนำทาง — Smart Face</title>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;800&family=Sarabun:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      background: #000000;
+      overflow: hidden;
+      touch-action: none;
+      overscroll-behavior: none;
+      font-family: 'Sarabun', sans-serif;
+    }
+
+    /* ใช้คลาส .avatar-container เพื่อทำงานร่วมกับ face.js v1.2 ได้ 100% โดยไม่ต้องแก้ face.js */
+    .avatar-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      background: radial-gradient(ellipse at 50% 42%, #0a1222 0%, #03050a 72%, #000000 100%);
+      overflow: hidden;
+      transition: box-shadow 0.4s ease;
+      box-shadow: inset 0 0 28px rgba(0, 195, 255, 0.14);
+    }
+    .avatar-container[data-emotion="speaking"] {
+      box-shadow: inset 0 0 42px rgba(34, 211, 238, 0.34);
+    }
+    .avatar-container[data-emotion="listening"] {
+      box-shadow: inset 0 0 48px rgba(0, 184, 148, 0.38);
+    }
+    .avatar-container[data-emotion="thinking"] {
+      box-shadow: inset 0 0 42px rgba(108, 92, 231, 0.34);
+    }
+    .avatar-container[data-emotion="happy"] {
+      box-shadow: inset 0 0 46px rgba(255, 107, 157, 0.34);
+    }
+    .avatar-container[data-emotion="confused"] {
+      box-shadow: inset 0 0 42px rgba(245, 158, 11, 0.32);
+    }
+    .avatar-container[data-emotion="surprised"] {
+      box-shadow: inset 0 0 58px rgba(255, 212, 59, 0.48);
+    }
+    .avatar-container[data-emotion="sleepy"] {
+      box-shadow: inset 0 0 20px rgba(0, 140, 220, 0.08);
+    }
+    .avatar-container.festival-active {
+      box-shadow: inset 0 0 44px color-mix(in srgb, var(--festival-color, #f59e0b) 42%, transparent);
+    }
+
+    #nong-face-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* พร็อพเทศกาลมุมบนซ้าย–ขวา (ไม่บังดวงตา) */
+    .festival-prop {
+      position: fixed;
+      top: 18px;
+      max-width: clamp(72px, 12vw, 150px);
+      max-height: clamp(72px, 18vh, 140px);
+      object-fit: contain;
+      pointer-events: none;
+      display: none;
+      z-index: 5;
+      filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55));
+    }
+    .festival-prop-left  { left: 22px; }
+    .festival-prop-right { right: 22px; }
+
+    .festival-badge {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: color-mix(in srgb, var(--festival-color, #f59e0b) 88%, #000000);
+      color: #ffffff;
+      font-family: 'Kanit', sans-serif;
+      font-size: clamp(13px, 1.8vw, 18px);
+      padding: 4px 18px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.55);
+      display: none;
+      pointer-events: none;
+      z-index: 6;
+      letter-spacing: 0.4px;
+    }
+
+    /* ปุ่มแตะเต็มจอครั้งแรก (หายไปเองทันทีเมื่อเต็มจอ) */
+    #fs-hint {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.78);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      cursor: pointer;
+      z-index: 20;
+      backdrop-filter: blur(6px);
+    }
+
+    /* จุดไฟ LED สถานะเชื่อมต่อเล็กๆ มุมซ้ายล่าง */
+    #ws-dot {
+      position: fixed;
+      bottom: 10px;
+      left: 10px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ef4444;
+      opacity: 0.55;
+      z-index: 15;
+      pointer-events: none;
+      transition: background 0.3s ease;
+    }
+    #ws-dot.connected { background: #10b981; opacity: 0.30; }
+    #ws-dot.reconnecting { animation: blinkDot 1.2s infinite; }
+    @keyframes blinkDot { 0%, 100% { opacity: 0.15; } 50% { opacity: 0.85; } }
+
+    /* โซนแตะลับ 5 ครั้งมุมซ้ายบนสำหรับเจ้าหน้าที่ */
+    #secret-trigger {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 96px;
+      height: 96px;
+      z-index: 25;
+    }
+
+    /* เมนูตั้งค่าลับ */
+    #admin-panel {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(6px);
+    }
+    .admin-card {
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      border-radius: 20px;
+      padding: 22px;
+      width: min(440px, 92vw);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.6);
+    }
+    .admin-card h3 { margin: 0 0 14px 0; font-family: 'Kanit', sans-serif; color: #38e4ff; font-size: 20px; }
+    .admin-row { margin-bottom: 14px; }
+    .admin-row label { display: block; font-size: 13px; color: #94a3b8; margin-bottom: 6px; }
+    .admin-row input[type="text"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #ffffff;
+      font-size: 15px;
+    }
+    .admin-row input[type="range"] { width: 100%; }
+    .admin-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .admin-btn {
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #e2e8f0;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .admin-btn.primary { background: #0284c7; border-color: #38bdf8; color: #ffffff; font-weight: 700; }
+    .admin-btn.danger  { background: #dc2626; border-color: #f87171; color: #ffffff; }
+  </style>
+</head>
+<body>
+  <div class="avatar-container" id="avatar-visor" data-emotion="idle">
+    <canvas id="nong-face-canvas"></canvas>
+  </div>
+
+  <img id="festival-prop-left" class="festival-prop festival-prop-left" src="" alt="" onerror="this.style.display='none'">
+  <img id="festival-prop-right" class="festival-prop festival-prop-right" src="" alt="" onerror="this.style.display='none'">
+  <div id="festival-badge" class="festival-badge"></div>
+
+  <button id="fs-hint" onclick="enterFullscreen()">⛶ แตะเพื่อเปิดเต็มจอ (วางฝั่งซ้ายตู้)</button>
+  <div id="ws-dot" class="reconnecting"></div>
+  <div id="secret-trigger" onclick="handleSecretTap()"></div>
+
+  <div id="admin-panel">
+    <div class="admin-card">
+      <h3>⚙️ ตั้งค่าหน้าจอน้องนำทาง (ฝั่งซ้าย)</h3>
+      <div class="admin-row">
+        <label>WebSocket เครื่อง PC (ค่าเริ่มต้นจะดึงอัตโนมัติจาก URL):</label>
+        <input type="text" id="cfg-ws" placeholder="ws://192.168.1.50:8080">
+      </div>
+      <div class="admin-row">
+        <label>ชดเชยสายตาแกน X เข้าหาคนหน้าตู้: <b id="cfg-offset-val">+0.18</b></label>
+        <input type="range" id="cfg-offset" min="-0.5" max="0.5" step="0.02" value="0.18" oninput="updateOffsetLabel()">
+      </div>
+      <div class="admin-row">
+        <label>ทดสอบสีหน้า:</label>
+        <div class="admin-btns">
+          <button class="admin-btn" onclick="testFace('sleepy')">😴 หลับ</button>
+          <button class="admin-btn" onclick="testFace('wakeUp')">😳 สะดุ้งตื่น</button>
+          <button class="admin-btn" onclick="testFace('listening')">👂 ฟัง (หูขวา)</button>
+          <button class="admin-btn" onclick="testFace('speaking')">🗣️ พูด</button>
+          <button class="admin-btn" onclick="testFace('happy')">🥰 ดีใจ</button>
+          <button class="admin-btn" onclick="testFace('glanceScreen')">👀 มองจอขวา</button>
+        </div>
+      </div>
+      <div class="admin-btns" style="justify-content: space-between; margin-top: 16px;">
+        <button class="admin-btn primary" onclick="saveAdminConfig()">💾 บันทึกและเชื่อมต่อใหม่</button>
+        <button class="admin-btn" onclick="enterFullscreen()">⛶ เต็มจอ</button>
+        <button class="admin-btn danger" onclick="closeAdmin()">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://dlt-transport.github.io/Ai-Digital-Kiosk/face.js?v=1.2"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const defaultWs = (window.location.protocol === 'http:' && window.location.host)
+      ? `ws://${window.location.host}`
+      : 'ws://192.168.1.100:8080';
+
+    let wsUrl = params.get('ws') || localStorage.getItem('nong_face_ws') || defaultWs;
+    let lookOffsetX = parseFloat(params.get('offsetX') || localStorage.getItem('nong_face_offsetX') || '0.18');
+    if (isNaN(lookOffsetX)) lookOffsetX = 0.18;
+
+    let ws = null;
+    let reconnectTimer = null;
+    let tapCount = 0;
+    let tapTimer = null;
+
+    function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+
+    function applyLeftPlacementDefaults() {
+      if (!window.NongNamthangFace) return;
+      // วางฝั่งซ้ายจอตู้ -> หูฟังโผล่ฝั่งขวาเพื่อเอียงเข้าหาคนพูดและหน้าตู้
+      window.NongNamthangFace.setListeningEarSide('right');
+    }
+
+    function applyFestivalOverlay(fest) {
+      const visor = document.getElementById('avatar-visor');
+      const leftProp = document.getElementById('festival-prop-left');
+      const rightProp = document.getElementById('festival-prop-right');
+      const badge = document.getElementById('festival-badge');
+
+      if (!fest || !fest.active) {
+        if (visor) visor.classList.remove('festival-active');
+        if (leftProp) leftProp.style.display = 'none';
+        if (rightProp) rightProp.style.display = 'none';
+        if (badge) badge.style.display = 'none';
+        return;
+      }
+
+      document.documentElement.style.setProperty('--festival-color', fest.color || '#f59e0b');
+      if (visor) visor.classList.add('festival-active');
+      if (leftProp && fest.imgLeft) { leftProp.src = fest.imgLeft; leftProp.style.display = 'block'; }
+      if (rightProp && fest.imgRight) { rightProp.src = fest.imgRight; rightProp.style.display = 'block'; }
+      if (badge && fest.badgeText) { badge.innerText = fest.badgeText; badge.style.display = 'block'; }
+    }
+
+    function handleFaceSync(msg) {
+      const face = window.NongNamthangFace;
+      if (!face || !msg) return;
+
+      switch (msg.cmd) {
+        case 'setEmotion':
+          face.setEmotion(msg.emotion);
+          break;
+        case 'wakeUp':
+          face.wakeUp(msg.durationMs || 850);
+          break;
+        case 'flashEmotion':
+          face.flashEmotion(msg.emotion, msg.durationMs || 2400);
+          break;
+        case 'triggerGreetingSmile':
+          face.triggerGreetingSmile(msg.durationMs || 2400);
+          break;
+        case 'lookAt': {
+          const adjustedX = msg.raw ? msg.x : clamp((Number(msg.x) || 0) + lookOffsetX, -1, 1);
+          face.lookAt(adjustedX, Number(msg.y) || 0);
+          break;
+        }
+        case 'resetLook':
+          face.resetLook();
+          break;
+        case 'blink':
+          face.blink(Boolean(msg.isDouble));
+          break;
+        case 'festival':
+          applyFestivalOverlay(msg.payload);
+          break;
+      }
+    }
+
+    function connectWs() {
+      const dot = document.getElementById('ws-dot');
+      if (ws) { try { ws.close(); } catch (e) {} }
+
+      try {
+        ws = new WebSocket(wsUrl);
+      } catch (e) {
+        scheduleReconnect();
+        return;
+      }
+
+      ws.onopen = () => {
+        if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+        if (dot) { dot.classList.add('connected'); dot.classList.remove('reconnecting'); }
+        ws.send(JSON.stringify({ action: 'face-display-hello', side: 'left' }));
+      };
+
+      ws.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          if (data.action === 'face-sync') handleFaceSync(data);
+        } catch (e) {}
+      };
+
+      ws.onerror = () => {
+        if (dot) { dot.classList.remove('connected'); dot.classList.add('reconnecting'); }
+      };
+
+      ws.onclose = () => {
+        if (dot) { dot.classList.remove('connected'); dot.classList.add('reconnecting'); }
+        scheduleReconnect();
+      };
+    }
+
+    function scheduleReconnect() {
+      if (reconnectTimer) return;
+      reconnectTimer = setTimeout(() => {
+        reconnectTimer = null;
+        connectWs();
+      }, 2000);
+    }
+
+    function enterFullscreen() {
+      const el = document.documentElement;
+      if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      const hint = document.getElementById('fs-hint');
+      if (hint) hint.style.display = 'none';
+      requestWakeLock();
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      const hint = document.getElementById('fs-hint');
+      if (hint) hint.style.display = document.fullscreenElement ? 'none' : 'block';
+    });
+
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator) await navigator.wakeLock.request('screen');
+      } catch (e) {}
+    }
+
+    function handleSecretTap() {
+      tapCount++;
+      if (tapCount === 1) tapTimer = setTimeout(() => { tapCount = 0; }, 2500);
+      if (tapCount >= 5) {
+        clearTimeout(tapTimer);
+        tapCount = 0;
+        openAdmin();
+      }
+    }
+
+    function openAdmin() {
+      document.getElementById('cfg-ws').value = wsUrl;
+      document.getElementById('cfg-offset').value = lookOffsetX;
+      updateOffsetLabel();
+      document.getElementById('admin-panel').style.display = 'flex';
+    }
+
+    function closeAdmin() {
+      document.getElementById('admin-panel').style.display = 'none';
+    }
+
+    function updateOffsetLabel() {
+      const v = parseFloat(document.getElementById('cfg-offset').value);
+      document.getElementById('cfg-offset-val').innerText = (v >= 0 ? '+' : '') + v.toFixed(2);
+    }
+
+    function saveAdminConfig() {
+      wsUrl = document.getElementById('cfg-ws').value.trim() || defaultWs;
+      lookOffsetX = parseFloat(document.getElementById('cfg-offset').value) || 0;
+      localStorage.setItem('nong_face_ws', wsUrl);
+      localStorage.setItem('nong_face_offsetX', String(lookOffsetX));
+      closeAdmin();
+      connectWs();
+    }
+
+    function testFace(mode) {
+      const face = window.NongNamthangFace;
+      if (!face) return;
+      closeAdmin();
+      if (mode === 'wakeUp') face.wakeUp(850);
+      else if (mode === 'glanceScreen') face.lookAt(0.78, 0.15);
+      else face.setEmotion(mode);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      applyLeftPlacementDefaults();
+      connectWs();
+      requestWakeLock();
+    });
+  </script>
+</body>
+</html>
