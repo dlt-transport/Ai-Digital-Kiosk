@@ -1,7 +1,7 @@
 /**
- * 🤖 NongNamthangFace Engine v1.0 (Smart Visor — LOOI Style)
+ * 🤖 NongNamthangFace Engine v1.1 (Smart Visor — LOOI Style)
  * - วาดหน้าตาน้องนำทางด้วย HTML5 Canvas 60fps (ไม่ต้องใช้ Lottie / ไม่มีไฟล์ภายนอก)
- * - รองรับ 7 อารมณ์: idle, happy, listening (รูปหู+คลื่นเสียง), thinking, speaking/talking (ปากขยับคลีนๆ), confused, sleepy
+ * - รองรับ 7 อารมณ์: idle, happy, listening (รูปหู+คลื่นเสียง), thinking, speaking/talking (ปากขยับคลีนๆ), confused, sleepy (พร้อมตัว zzZZ ลอยขึ้น)
  * - รองรับสบตาจากพิกัด face-api.js จริง + โหมดหลับ/ตื่นอัตโนมัติ + เผื่อท่อส่งค่าแกน X ไปคุมเซอร์โว ESP32
  */
 (function () {
@@ -79,6 +79,10 @@
 
   const hearts = [];
   let lastHeartSpawn = 0;
+
+  const sleepZs = [];
+  let lastZSpawn = 0;
+  let zSpawnStep = 0;
 
   function lerp(a, b, t) {
     return a + (b - a) * t;
@@ -278,6 +282,46 @@
     ctx.bezierCurveTo(size / 2, 0, 0, 0, 0, topH);
     ctx.closePath();
     ctx.fill();
+    ctx.restore();
+  }
+
+  function spawnSleepZ(originX, originY, baseScale) {
+    const pattern = ['z', 'z', 'Z', 'Z'];
+    const ch = pattern[zSpawnStep % pattern.length];
+    const isBig = ch === 'Z';
+    zSpawnStep++;
+
+    sleepZs.push({
+      char: ch,
+      x: originX + (Math.random() - 0.5) * (baseScale * 0.08),
+      y: originY,
+      vx: width * (0.036 + Math.random() * 0.016),
+      vy: -height * (0.145 + Math.random() * 0.025),
+      startSize: Math.max(9, baseScale * (isBig ? 0.21 : 0.16)),
+      endSize: Math.max(15, baseScale * (isBig ? 0.40 : 0.30)),
+      alpha: 0,
+      life: 0,
+      maxLife: 2.25 + Math.random() * 0.35,
+      wobblePhase: Math.random() * Math.PI * 2,
+      tilt: (Math.random() - 0.3) * 0.18
+    });
+  }
+
+  function drawSleepZ(z, progress) {
+    ctx.save();
+    ctx.translate(z.x, z.y);
+    ctx.rotate(z.tilt + Math.sin(progress * Math.PI * 2 + z.wobblePhase) * 0.08);
+    ctx.globalAlpha = clamp(z.alpha, 0, 1);
+
+    const fontSize = lerp(z.startSize, z.endSize, progress);
+    ctx.font = `800 ${fontSize.toFixed(1)}px "Kanit", "Sarabun", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    ctx.shadowColor = 'rgba(0, 212, 255, 0.85)';
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = '#7ef3ff';
+    ctx.fillText(z.char, 0, 0);
     ctx.restore();
   }
 
@@ -681,6 +725,29 @@
       h.alpha = p < 0.2 ? p / 0.2 : (p > 0.7 ? (1 - p) / 0.3 : 1);
       drawHeartShape(h.x, h.y, h.size, h.color, h.alpha);
     }
+
+    // 8. Floating zzZZ for Sleepy Mode
+    if (currentEmotion === 'sleepy' && now - lastZSpawn > 680) {
+      const zOriginX = Math.min(width - 26, rightX + eyeBaseW * 0.46);
+      const zOriginY = eyesY - eyeBaseH * 0.08;
+      spawnSleepZ(zOriginX, zOriginY, eyeBaseW);
+      lastZSpawn = now;
+    }
+
+    for (let i = sleepZs.length - 1; i >= 0; i--) {
+      const z = sleepZs[i];
+      // ถ้าตื่นแล้วให้ตัว Z ค้างอยู่ค่อยๆ จางหายไวขึ้น
+      z.life += currentEmotion === 'sleepy' ? dt : dt * 3.8;
+      if (z.life >= z.maxLife) {
+        sleepZs.splice(i, 1);
+        continue;
+      }
+      const p = z.life / z.maxLife;
+      z.x += (z.vx + Math.sin(time * 2.6 + z.wobblePhase) * 7) * dt;
+      z.y += z.vy * dt;
+      z.alpha = p < 0.18 ? (p / 0.18) * 0.92 : (p > 0.68 ? ((1 - p) / 0.32) * 0.92 : 0.92);
+      drawSleepZ(z, p);
+    }
   }
 
   // ===== Public API =====
@@ -693,6 +760,10 @@
       }
       if (next !== 'speaking') {
         greetingSmileUntil = 0;
+      }
+      if (next === 'sleepy' && currentEmotion !== 'sleepy') {
+        zSpawnStep = 0;
+        lastZSpawn = 0;
       }
       currentEmotion = next;
       syncVisorAttribute();
