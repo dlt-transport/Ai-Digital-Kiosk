@@ -2122,7 +2122,7 @@ async function detectPerson() {
                 const ny = ((faceEyeY / vh) * 2 - 1);
                 window.NongNamthangFace.lookAt(nx, ny);
                 if (window.NongNamthangFace.getEmotion() === 'sleepy') {
-                    window.NongNamthangFace.setEmotion('idle');
+                    window.NongNamthangFace.wakeUp(850);
                 }
             }
 
