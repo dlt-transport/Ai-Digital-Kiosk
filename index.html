@@ -879,6 +879,10 @@
       };
       face.lookAt = (x, y) => {
         origLookAt(x, y);
+        if (window.isQueueOpen) {
+          window.sendFaceSync({ cmd: 'lookAt', x: 0.78, y: 0.15, raw: true });
+          return;
+        }
         window.sendFaceSync({ cmd: 'lookAt', x, y });
       };
       face.resetLook = () => {
@@ -1097,6 +1101,10 @@
             closeSetupModal();
             setPrintBtnReady(false);
             wsClient.send(JSON.stringify({ action: 'trigger-read' }));
+            if (window.sendFaceSync) {
+            window.sendFaceSync({ cmd: 'setEmotion', emotion: window.NongNamthangFace ? window.NongNamthangFace.getEmotion() : 'idle' });
+            if (window._lastFestivalPayload) window.sendFaceSync({ cmd: 'festival', payload: window._lastFestivalPayload });
+            }
             document.getElementById('response-text').innerText = "💳 ระบบพร้อมใช้งาน กรุณาเสียบบัตรประชาชนที่เครื่องอ่าน...";
         };
 
@@ -2048,6 +2056,8 @@
         if (propLeft)  { propLeft.style.display = 'none';  propLeft.className = 'festival-prop festival-prop-left'; }
         if (badgeEl)   { badgeEl.style.display = 'none'; }
 
+        let hasActiveFestival = false;
+
         for (const row of rows) {
             const name      = (row[0] || '').toString().trim();
             const startDate = row[1];
@@ -2062,6 +2072,7 @@
             if (status !== 'ON') continue;
             if (!isTodayInFestivalRange(startDate, endDate)) continue;
 
+            hasActiveFestival = true;
             const animClass = animType === 'sway' ? 'anim-sway' : (animType === 'bounce' ? 'anim-bounce' : 'anim-float');
 
             document.documentElement.style.setProperty('--festival-color', themeCol);
@@ -2083,10 +2094,16 @@
                 badgeEl.innerText = badgeText;
                 badgeEl.style.display = 'block';
             }
+
             window._lastFestivalPayload = { active: true, imgLeft, imgRight, badgeText, color: themeCol };
             if (window.sendFaceSync) window.sendFaceSync({ cmd: 'festival', payload: window._lastFestivalPayload });
 
             break;
+        }
+
+        if (!hasActiveFestival) {
+            window._lastFestivalPayload = { active: false };
+            if (window.sendFaceSync) window.sendFaceSync({ cmd: 'festival', payload: window._lastFestivalPayload });
         }
     }
 
